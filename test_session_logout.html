@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختبار تسجيل الخروج التلقائي</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .success {
+            background-color: #d4edda;
+            border-color: #c3e6cb;
+            color: #155724;
+        }
+        .warning {
+            background-color: #fff3cd;
+            border-color: #ffeaa7;
+            color: #856404;
+        }
+        .info {
+            background-color: #d1ecf1;
+            border-color: #bee5eb;
+            color: #0c5460;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .danger {
+            background-color: #dc3545;
+        }
+        .danger:hover {
+            background-color: #c82333;
+        }
+        #status {
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 اختبار نظام تسجيل الخروج التلقائي</h1>
+        
+        <div class="test-section info">
+            <h3>📋 تعليمات الاختبار:</h3>
+            <ol>
+                <li>سجل دخول إلى التطبيق في تبويب آخر</li>
+                <li>تأكد من أنك مسجل دخول بنجاح</li>
+                <li>أغلق المتصفح بالكامل (أو التبويب)</li>
+                <li>أعد فتح المتصفح واذهب إلى التطبيق</li>
+                <li>يجب أن يتم توجيهك تلقائياً إلى صفحة تسجيل الدخول</li>
+            </ol>
+        </div>
+
+        <div class="test-section warning">
+            <h3>⚠️ ملاحظات مهمة:</h3>
+            <ul>
+                <li>النظام يستخدم <code>sessionStorage</code> الذي يتم مسحه عند إغلاق المتصفح/التبويب</li>
+                <li>إذا قمت بتحديث الصفحة فقط، ستبقى مسجل دخول</li>
+                <li>إذا أغلقت التبويب وفتحت تبويب جديد، سيتم تسجيل الخروج</li>
+                <li>إذا أغلقت المتصفح وأعدت فتحه، سيتم تسجيل الخروج</li>
+            </ul>
+        </div>
+
+        <div class="test-section">
+            <h3>🧪 أدوات الاختبار:</h3>
+            <button onclick="checkSessionStorage()">فحص sessionStorage</button>
+            <button onclick="clearSessionStorage()">مسح sessionStorage</button>
+            <button onclick="simulateLogout()" class="danger">محاكاة تسجيل الخروج</button>
+            <button onclick="openNewTab()">فتح تبويب جديد</button>
+        </div>
+
+        <div class="test-section">
+            <h3>🔗 روابط سريعة:</h3>
+            <button onclick="window.open('http://localhost:5173/admin/login', '_blank')">صفحة تسجيل الدخول</button>
+            <button onclick="window.open('http://localhost:5173/admin/dashboard', '_blank')">لوحة التحكم</button>
+            <button onclick="window.open('http://localhost:5173/', '_blank')">الصفحة الرئيسية</button>
+        </div>
+
+        <div id="status"></div>
+    </div>
+
+    <script>
+        function updateStatus(message, type = 'info') {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `test-section ${type}`;
+        }
+
+        function checkSessionStorage() {
+            const sessionData = sessionStorage.getItem('noor_browser_session');
+            if (sessionData) {
+                updateStatus('✅ sessionStorage يحتوي على بيانات الجلسة: ' + sessionData, 'success');
+            } else {
+                updateStatus('❌ sessionStorage فارغ - سيتم تسجيل الخروج التلقائي', 'warning');
+            }
+            
+            // فحص localStorage أيضاً
+            const localData = localStorage.getItem('noor_session_id');
+            if (localData) {
+                updateStatus(status.textContent + '\n📦 localStorage يحتوي على معرف الجلسة', 'info');
+            }
+        }
+
+        function clearSessionStorage() {
+            sessionStorage.removeItem('noor_browser_session');
+            localStorage.removeItem('noor_session_id');
+            localStorage.removeItem('noor_last_activity');
+            updateStatus('🗑️ تم مسح جميع بيانات الجلسة', 'warning');
+        }
+
+        function simulateLogout() {
+            clearSessionStorage();
+            updateStatus('🚪 تم محاكاة تسجيل الخروج - اذهب إلى التطبيق الآن', 'danger');
+        }
+
+        function openNewTab() {
+            window.open('http://localhost:5173/admin/dashboard', '_blank');
+            updateStatus('🆕 تم فتح تبويب جديد - تحقق من حالة تسجيل الدخول', 'info');
+        }
+
+        // فحص تلقائي عند تحميل الصفحة
+        window.onload = function() {
+            checkSessionStorage();
+        };
+
+        // مراقبة تغييرات sessionStorage
+        window.addEventListener('storage', function(e) {
+            if (e.key === 'noor_browser_session') {
+                checkSessionStorage();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Console - محطات نور خوي</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: #2d2d2d;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .debug-section {
+            background: #2d2d2d;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .log-container {
+            background: #000;
+            padding: 15px;
+            border-radius: 4px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 5px;
+            border-left: 3px solid #4CAF50;
+            padding-left: 10px;
+        }
+
+        .log-error {
+            border-left-color: #f44336;
+            color: #ffcdd2;
+        }
+
+        .log-warn {
+            border-left-color: #ff9800;
+            color: #ffe0b2;
+        }
+
+        .log-info {
+            border-left-color: #2196F3;
+            color: #bbdefb;
+        }
+
+        .button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+
+        .button:hover {
+            background: #45a049;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 4px;
+            margin: 5px;
+        }
+
+        .status.online {
+            background: #4CAF50;
+        }
+
+        .status.offline {
+            background: #f44336;
+        }
+
+        .iframe-container {
+            background: #2d2d2d;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        iframe {
+            width: 100%;
+            height: 600px;
+            border: 1px solid #555;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔧 Debug Console - محطات نور خوي</h1>
+            <p>مراقبة وتشخيص التطبيق في الوقت الفعلي</p>
+        </div>
+
+        <div class="debug-section">
+            <h2>📊 حالة الخوادم</h2>
+            <div>
+                <span class="status" id="dev-status">خادم التطوير: جاري التحقق...</span>
+                <span class="status" id="prod-status">خادم الإنتاج: جاري التحقق...</span>
+            </div>
+            <div style="margin-top: 10px;">
+                <button class="button" onclick="checkServers()">🔄 تحديث الحالة</button>
+                <button class="button" onclick="openDevServer()">🚀 فتح خادم التطوير</button>
+                <button class="button" onclick="openProdServer()">📦 فتح خادم الإنتاج</button>
+                <button class="button" onclick="clearLogs()">🗑️ مسح السجلات</button>
+            </div>
+        </div>
+
+        <div class="debug-section">
+            <h2>📝 سجل الأحداث</h2>
+            <div class="log-container" id="logContainer">
+                <div class="log-entry log-info">تم تهيئة وحدة التشخيص...</div>
+            </div>
+        </div>
+
+        <div class="iframe-container">
+            <h2>🖥️ معاينة التطبيق</h2>
+            <div style="margin-bottom: 10px;">
+                <button class="button" onclick="loadDevServer()">تحميل خادم التطوير</button>
+                <button class="button" onclick="loadProdServer()">تحميل خادم الإنتاج</button>
+            </div>
+            <iframe id="appFrame" src="about:blank"></iframe>
+        </div>
+    </div>
+
+    <script>
+        const logContainer = document.getElementById('logContainer');
+        const devStatus = document.getElementById('dev-status');
+        const prodStatus = document.getElementById('prod-status');
+        const appFrame = document.getElementById('appFrame');
+
+        function addLog(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString('ar-SA');
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry log-${type}`;
+            logEntry.innerHTML = `[${timestamp}] ${message}`;
+            logContainer.appendChild(logEntry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        function clearLogs() {
+            logContainer.innerHTML = '<div class="log-entry log-info">تم مسح السجلات...</div>';
+        }
+
+        async function checkServer(url, name) {
+            try {
+                const response = await fetch(url, {
+                    method: 'HEAD',
+                    mode: 'no-cors'
+                });
+                addLog(`✅ ${name} متاح على ${url}`, 'info');
+                return true;
+            } catch (error) {
+                addLog(`❌ ${name} غير متاح على ${url}: ${error.message}`, 'error');
+                return false;
+            }
+        }
+
+        async function checkServers() {
+            addLog('🔍 جاري فحص الخوادم...', 'info');
+
+            // فحص خادم التطوير
+            const devOnline = await checkServer('http://localhost:8980/', 'خادم التطوير');
+            devStatus.textContent = devOnline ? 'خادم التطوير: متصل' : 'خادم التطوير: غير متصل';
+            devStatus.className = `status ${devOnline ? 'online' : 'offline'}`;
+
+            // فحص خادم الإنتاج
+            const prodOnline = await checkServer('http://localhost:4173/', 'خادم الإنتاج');
+            prodStatus.textContent = prodOnline ? 'خادم الإنتاج: متصل' : 'خادم الإنتاج: غير متصل';
+            prodStatus.className = `status ${prodOnline ? 'online' : 'offline'}`;
+        }
+
+        function openDevServer() {
+            window.open('http://localhost:8980/', '_blank');
+            addLog('🚀 تم فتح خادم التطوير في نافذة جديدة', 'info');
+        }
+
+        function openProdServer() {
+            window.open('http://localhost:4173/', '_blank');
+            addLog('📦 تم فتح خادم الإنتاج في نافذة جديدة', 'info');
+        }
+
+        function loadDevServer() {
+            appFrame.src = 'http://localhost:8980/';
+            addLog('🔄 تم تحميل خادم التطوير في الإطار', 'info');
+        }
+
+        function loadProdServer() {
+            appFrame.src = 'http://localhost:4173/';
+            addLog('🔄 تم تحميل خادم الإنتاج في الإطار', 'info');
+        }
+
+        // مراقبة أخطاء JavaScript
+        window.addEventListener('error', (event) => {
+            addLog(`❌ خطأ JavaScript: ${event.message} في ${event.filename}:${event.lineno}`, 'error');
+        });
+
+        // مراقبة الوعود المرفوضة
+        window.addEventListener('unhandledrejection', (event) => {
+            addLog(`❌ وعد مرفوض: ${event.reason}`, 'error');
+        });
+
+        // فحص أولي للخوادم
+        setTimeout(checkServers, 1000);
+
+        // فحص دوري كل 30 ثانية
+        setInterval(checkServers, 30000);
+
+        addLog('🎯 تم تهيئة وحدة التشخيص بنجاح', 'info');
+    </script>
+</body>
+
+</html>

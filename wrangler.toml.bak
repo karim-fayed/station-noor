@@ -1,0 +1,46 @@
+name = "web-craft-arabia-pro"
+compatibility_date = "2024-01-01"
+pages_build_output_dir = "dist"
+
+[build]
+command = "npm run build"
+cwd = "."
+
+[build.environment_variables]
+NODE_VERSION = "20"
+NODE_ENV = "production"
+
+# Environment variables for production
+[env.production]
+NODE_ENV = "production"
+
+# Environment variables for preview
+[env.preview]
+NODE_ENV = "development"
+
+# SPA routing configuration
+[[redirects]]
+from = "/admin/*"
+to = "/index.html"
+status = 200
+
+[[redirects]]
+from = "/contact"
+to = "/index.html"
+status = 200
+
+[[redirects]]
+from = "/services"
+to = "/index.html"
+status = 200
+
+[[redirects]]
+from = "/security-examples"
+to = "/index.html"
+status = 200
+
+# Fallback for all other routes
+[[redirects]]
+from = "/*"
+to = "/index.html"
+status = 200

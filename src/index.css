@@ -1,0 +1,390 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 47.4% 11.2%;
+
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 47.4% 11.2%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 47.4% 11.2%;
+
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+
+    --primary: 222.2 47.4% 11.2%;
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --ring: 222.2 84% 4.9%;
+
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 224 71% 4%;
+    --foreground: 213 31% 91%;
+
+    --muted: 223 47% 11%;
+    --muted-foreground: 215.4 16.3% 56.9%;
+
+    --popover: 224 71% 4%;
+    --popover-foreground: 215 20.2% 65.1%;
+
+    --card: 224 71% 4%;
+    --card-foreground: 213 31% 91%;
+
+    --border: 216 34% 17%;
+    --input: 216 34% 17%;
+
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+
+    --secondary: 210 40% 20%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+
+    --accent: 216 34% 17%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 63% 31%;
+    --destructive-foreground: 210 40% 98%;
+
+    --ring: 216 34% 17%;
+
+    --radius: 0.5rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  a {
+    text-decoration: none !important;
+  }
+}
+
+@layer components {
+  .map-container {
+    width: 100%;
+    transition: height 0.3s ease-in-out;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* تعديلات إضافية للخريطة على الشاشات الصغيرة */
+  @media (max-width: 480px) {
+
+    /* الخريطة تكون دائمًا بالحجم الكامل على الأجهزة المحمولة */
+    .map-container {
+      min-height: 300px !important;
+      max-height: 300px !important;
+      height: 300px !important;
+    }
+
+    /* لا نحتاج إلى هذه الحالة بعد الآن لأن الخريطة ستكون دائمًا موسعة */
+    .map-container:not(.expanded) {
+      min-height: 300px !important;
+      max-height: 300px !important;
+      height: 300px !important;
+    }
+
+    .map-container.expanded {
+      min-height: 300px !important;
+      max-height: 300px !important;
+      height: 300px !important;
+    }
+  }
+
+  /* تحريك الزر عند توسيع الخريطة */
+  .map-expand-button {
+    transition: all 0.3s ease-in-out;
+  }
+
+  /* نبض للإشارة إلى قابلية التوسيع */
+  @keyframes pulse-expand {
+    0% {
+      opacity: 0.5;
+    }
+
+    50% {
+      opacity: 1;
+    }
+
+    100% {
+      opacity: 0.5;
+    }
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+.data-[state="closed"]:animate-fade-out {
+  animation: fadeOut 0.3s ease-in-out;
+}
+
+.toast-welcome {
+  background-color: #f5f3ff;
+  border-left: 4px solid #8b5cf6;
+}
+
+/* تحسينات الخريطة */
+.map-container {
+  width: 100%;
+  position: relative;
+}
+
+@media (min-width: 481px) {
+  .map-container {
+    min-height: 500px;
+  }
+}
+
+/* أنماط الهيدر المحسن */
+@layer utilities {
+  .header-glass {
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+  }
+
+  .nav-item-hover {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .nav-item-hover:hover {
+    transform: translateY(-2px);
+  }
+
+  .gradient-text {
+    background: linear-gradient(135deg, #8b5cf6, #f97316);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .animate-glow {
+    animation: glow 2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes glow {
+  from {
+    box-shadow: 0 0 5px rgba(139, 92, 246, 0.3);
+  }
+
+  to {
+    box-shadow:
+      0 0 20px rgba(139, 92, 246, 0.6),
+      0 0 30px rgba(249, 115, 22, 0.4);
+  }
+}
+
+/* =========================================
+   Phase 13: Station List Professional Redesign
+   ========================================= */
+
+/* 1. Container Enhancement (Floating Look) */
+.rounded-lg.border.shadow.overflow-hidden {
+  border-radius: 12px !important;
+  border: 1px solid rgba(226, 232, 240, 0.8) !important;
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.05),
+    0 2px 4px -1px rgba(0, 0, 0, 0.03) !important;
+  background: white;
+  overflow: hidden !important;
+  /* Ensure rounded corners clip content */
+}
+
+/* Ensure the table inside handles overflow if needed (for mobile scrolling) */
+.rounded-lg.border.shadow>div {
+  overflow-x: auto;
+  border-radius: 12px;
+  -webkit-overflow-scrolling: touch;
+  /* Smooth scrolling on iOS */
+}
+
+/* 2. Header Styling (Subtle & Professional) */
+thead tr {
+  background-color: #f8fafc !important;
+  border-bottom: 2px solid #e2e8f0 !important;
+}
+
+th {
+  color: #64748b !important;
+  font-weight: 700 !important;
+  font-size: 0.8rem !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 16px !important;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  /* Ensure numbers align nicely */
+}
+
+/* 3. Row Typography & Spacing */
+tbody tr {
+  border-bottom: 1px solid #f1f5f9;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+td {
+  padding: 16px !important;
+  font-size: 0.95rem;
+  color: #334155;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hover Effect - Soft */
+tbody tr:hover {
+  background-color: #f8fafc !important;
+  /* slate-50 */
+  /* Replaced scale/shadow with simple background color for better performance/look in table */
+}
+
+/* 4. Column Optimization (Mobile) */
+@media (max-width: 640px) {
+  /* Mobile View */
+
+  /* Hide specific columns on mobile */
+  /* Column 4: Distance from Center */
+  th:nth-child(4),
+  td:nth-child(4) {
+    display: none !important;
+  }
+
+  /* Keep other columns visible but adjust sizing */
+
+  /* Adjust padding for mobile */
+  th,
+  td {
+    padding: 12px 8px !important;
+    font-size: 0.875rem !important;
+    /* text-sm */
+  }
+}
+
+@media (max-width: 768px) and (min-width: 641px) {
+
+  /* Tablet View - Hide less critical columns if needed */
+  th:nth-child(3),
+  td:nth-child(3) {
+    display: none !important;
+    /* Hide Fuel Types on tablet */
+  }
+}
+
+/* 5. Status & Icons (Badges) */
+/* Transform the Nearest Station indicator into a Badge */
+td .text-green-600 {
+  background-color: #dcfce7;
+  color: #166534 !important;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  font-size: 0.75rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  width: fit-content;
+  /* Ensure flexible width */
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+/* Map Icon Button Styling */
+td a.p-2.rounded-full {
+  background-color: #f3f4f6;
+  color: #4b5563;
+  transition: all 0.2s ease;
+}
+
+td a.p-2.rounded-full:hover {
+  background-color: #8b5cf6 !important;
+  /* Noor Purple */
+  color: white !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 4px 6px rgba(139, 92, 246, 0.25);
+}
+
+td a.p-2.rounded-full svg {
+  color: inherit !important;
+}
+
+/* Efficient Floating Button Animation */
+@keyframes pulse-scale-opacity {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: scale(1.05);
+    opacity: 0.9;
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-pulse-scale {
+  animation: pulse-scale-opacity 2s infinite ease-in-out;
+  will-change: transform, opacity;
+  /* Hint for browser optimization */
+}
+
+/* Reduce motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse-scale {
+    animation: none;
+  }
+}

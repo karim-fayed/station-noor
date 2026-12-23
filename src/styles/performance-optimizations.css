@@ -1,0 +1,371 @@
+/**
+ * تحسينات الأداء للصفحة الرئيسية
+ * Performance optimizations for the home page
+ */
+
+/* تحسين تحميل الخطوط */
+@font-face {
+  font-family: 'Inter';
+  font-display: swap; /* تحسين تحميل الخطوط */
+  src: local('Inter');
+}
+
+/* تحسين الرسوم المتحركة */
+.performance-optimized {
+  will-change: transform, opacity;
+  transform: translateZ(0); /* تفعيل تسريع الأجهزة */
+}
+
+/* تحسين التمرير */
+.smooth-scroll {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* تحسين عرض الصور */
+.optimized-image {
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+  will-change: transform;
+}
+
+/* تحسين الانتقالات */
+.fast-transition {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.smooth-transition {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* تحسين الظلال */
+.optimized-shadow {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  will-change: box-shadow;
+}
+
+.optimized-shadow:hover {
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+/* تحسين التدرجات */
+.gradient-optimized {
+  background: linear-gradient(135deg, #8B5CF6 0%, #F59E0B 100%);
+  background-size: 200% 200%;
+  animation: gradientShift 3s ease infinite;
+}
+
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* تحسين الشبكة */
+.grid-optimized {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1rem;
+  contain: layout style;
+}
+
+/* تحسين الفليكس */
+.flex-optimized {
+  display: flex;
+  contain: layout style;
+}
+
+/* تحسين النصوص */
+.text-optimized {
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* تحسين الأزرار */
+.button-optimized {
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  will-change: transform, background-color;
+}
+
+.button-optimized:active {
+  transform: scale(0.98);
+}
+
+/* تحسين البطاقات */
+.card-optimized {
+  contain: layout style paint;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+/* تحسين التحميل */
+.loading-optimized {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* تحسين الخريطة */
+.map-container-optimized {
+  contain: strict;
+  will-change: transform;
+  transform: translateZ(0);
+}
+
+/* تحسين القوائم */
+.list-optimized {
+  contain: layout style;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.list-item-optimized {
+  contain: layout style paint;
+  will-change: transform;
+}
+
+/* تحسين النماذج */
+.form-optimized input,
+.form-optimized textarea,
+.form-optimized select {
+  will-change: border-color, box-shadow;
+  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+/* تحسين الشاشات الصغيرة */
+@media (max-width: 768px) {
+  .mobile-optimized {
+    transform: translateZ(0);
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+  }
+  
+  .mobile-text-optimized {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+}
+
+/* تحسين الطباعة */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  
+  .print-optimized {
+    color: black !important;
+    background: white !important;
+  }
+}
+
+/* تحسين الوضع المظلم */
+@media (prefers-color-scheme: dark) {
+  .dark-mode-optimized {
+    color-scheme: dark;
+  }
+}
+
+/* تحسين الحركة المخفضة */
+@media (prefers-reduced-motion: reduce) {
+  .motion-safe {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* تحسين الذاكرة */
+.memory-optimized {
+  contain: strict;
+  content-visibility: auto;
+  contain-intrinsic-size: 200px;
+}
+
+/* تحسين الشبكة */
+.network-optimized {
+  loading: lazy;
+  decoding: async;
+}
+
+/* تحسين الرسم */
+.paint-optimized {
+  contain: paint;
+  will-change: transform;
+  transform: translateZ(0);
+}
+
+/* تحسين التخطيط */
+.layout-optimized {
+  contain: layout;
+  display: block;
+}
+
+/* تحسين النمط */
+.style-optimized {
+  contain: style;
+}
+
+/* تحسين شامل */
+.fully-optimized {
+  contain: strict;
+  will-change: transform;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* تحسينات خاصة بالصفحة الرئيسية */
+.home-page-optimized {
+  contain: layout style paint;
+  will-change: scroll-position;
+}
+
+/* تحسين رسالة الترحيب */
+.welcome-message-optimized {
+  will-change: transform, opacity;
+  transform: translateZ(0);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* تحسين الإحصائيات السريعة */
+.quick-stats-optimized {
+  contain: layout style;
+  will-change: transform;
+}
+
+.quick-stats-optimized .stat-card {
+  contain: paint;
+  will-change: transform, box-shadow;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.quick-stats-optimized .stat-card:hover {
+  transform: translateY(-2px) scale(1.02);
+}
+
+/* تحسين النصائح */
+.tips-optimized {
+  contain: layout style paint;
+  will-change: opacity, transform;
+}
+
+/* تحسين التبويبات */
+.tabs-optimized {
+  contain: layout style;
+}
+
+.tabs-optimized .tab-content {
+  contain: strict;
+  will-change: opacity;
+}
+
+/* تحسين الخريطة */
+.map-optimized {
+  contain: strict;
+  will-change: transform;
+  transform: translateZ(0);
+  isolation: isolate;
+}
+
+/* تحسين القوائم */
+.list-optimized {
+  contain: layout style;
+  will-change: scroll-position;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.list-optimized .list-item {
+  contain: layout style paint;
+  will-change: transform;
+}
+
+/* تحسين التذييل */
+.footer-optimized {
+  contain: layout style paint;
+  will-change: transform;
+}
+
+/* تحسينات الاستجابة */
+@media (max-width: 768px) {
+  .mobile-performance-optimized {
+    contain: layout style;
+    will-change: transform;
+  }
+
+  .mobile-performance-optimized * {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+}
+
+/* تحسينات الشاشات الكبيرة */
+@media (min-width: 1024px) {
+  .desktop-performance-optimized {
+    contain: layout style paint;
+  }
+}
+
+/* تحسين التحميل */
+.loading-performance-optimized {
+  contain: layout style paint;
+  will-change: transform, opacity;
+  animation: optimizedPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes optimizedPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.05);
+  }
+}
+
+/* تحسين الانتقالات */
+.transition-performance-optimized {
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform, opacity, box-shadow;
+}
+
+/* تحسين الظلال المتحركة */
+.shadow-performance-optimized {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
+  transition: box-shadow 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  will-change: box-shadow;
+}
+
+.shadow-performance-optimized:hover {
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.25), 0 10px 10px rgba(0, 0, 0, 0.22);
+}
+
+/* تحسين النصوص */
+.text-performance-optimized {
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "liga" 1, "kern" 1;
+}
+
+/* تحسين الصور */
+.image-performance-optimized {
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+  will-change: transform;
+  transition: transform 0.3s ease;
+}
+
+.image-performance-optimized:hover {
+  transform: scale(1.05);
+}

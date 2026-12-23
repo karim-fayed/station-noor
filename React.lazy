@@ -1,0 +1,9 @@
+const HeavyComponent = React.lazy(() => import('./HeavyComponent'));
+
+function MyComponent() {
+  return (
+    <React.Suspense fallback={<div>تحميل...</div>}>
+      <HeavyComponent />
+    </React.Suspense>
+  );
+}

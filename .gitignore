@@ -1,0 +1,77 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.js
+# testing
+/coverage
+
+# production
+/build
+/dist
+
+# misc
+.DS_Store
+.env
+.env.local
+.env.development.local
+.env.development
+.env.test.local
+.env.production.local
+.env.production
+.env.*
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Supabase
+/supabase/.temp
+/supabase/.env
+
+# Security
+*.pem
+*.key
+*.cert
+*.crt
+*.p12
+*.pfx
+*.keystore
+*.jks
+serviceAccountKey.json
+noor-stations-*.json
+scripts/*.js
+test-*.cjs
+*.cjs
+final-production-test.js
+supabase-test-script.js
+
+# Backup and Deployment Archives
+dist_backup_pre_deploy_20261024/
+production_backup_deployed_gh_pages.zip
+production_backup_deployed_gh_pages/
+dist_prod/
+dist_release/
+dist*/
+*.zip
+*.log
+build_log.txt
+scratch/
+.qodo/
+.vite/
+Get-ChildItem
+Remove-Item
+del
+test-*.html
+test_*.html
+test-*.js
+
+# Build files
+*.js.map
+*.d.ts
+

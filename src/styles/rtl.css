@@ -1,0 +1,290 @@
+/* أنماط RTL الشاملة للغة العربية */
+
+/* توجيه النص والخطوط */
+[dir="rtl"] {
+  direction: rtl;
+  text-align: right;
+}
+
+/* خطوط عربية محسنة */
+[dir="rtl"] body {
+  font-family: 'Cairo', 'Tahoma', 'Arial', sans-serif;
+  line-height: 1.8;
+}
+
+/* تحسين المسافات والهوامش للغة العربية */
+[dir="rtl"] .space-x-2 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-x-reverse: 1;
+}
+
+[dir="rtl"] .space-x-3 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-x-reverse: 1;
+}
+
+[dir="rtl"] .space-x-4 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-x-reverse: 1;
+}
+
+/* تحسين الأزرار وعناصر التحكم */
+[dir="rtl"] .btn-icon {
+  margin-right: 0;
+  margin-left: 0.5rem;
+}
+
+[dir="rtl"] .input-icon {
+  right: auto;
+  left: 0.75rem;
+}
+
+/* تحسين القوائم المنسدلة */
+[dir="rtl"] .dropdown-menu {
+  text-align: right;
+}
+
+[dir="rtl"] .dropdown-item {
+  justify-content: flex-start;
+}
+
+/* تحسين الجداول */
+[dir="rtl"] table {
+  text-align: right;
+}
+
+[dir="rtl"] th {
+  text-align: right;
+}
+
+/* تحسين النماذج */
+[dir="rtl"] .form-label {
+  text-align: right;
+}
+
+[dir="rtl"] .form-input {
+  text-align: right;
+}
+
+[dir="rtl"] .form-checkbox {
+  margin-right: 0;
+  margin-left: 0.5rem;
+}
+
+/* تحسين التمرير */
+[dir="rtl"] ::-webkit-scrollbar {
+  direction: rtl;
+}
+
+/* تحسين الرسوم المتحركة للغة العربية */
+@keyframes slideInRTL {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideOutRTL {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+
+[dir="rtl"] .animate-slide-in {
+  animation: slideInRTL 0.3s ease-out;
+}
+
+[dir="rtl"] .animate-slide-out {
+  animation: slideOutRTL 0.3s ease-out;
+}
+
+/* تحسين العناوين */
+[dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3, [dir="rtl"] h4, [dir="rtl"] h5, [dir="rtl"] h6 {
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* تحسين الروابط */
+[dir="rtl"] a {
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+[dir="rtl"] a:hover {
+  text-decoration: underline;
+}
+
+/* تحسين الأيقونات */
+[dir="rtl"] .icon-rtl {
+  transform: scaleX(-1);
+}
+
+/* تحسين محددات التاريخ والوقت */
+[dir="rtl"] .date-picker {
+  direction: rtl;
+}
+
+[dir="rtl"] .time-picker {
+  direction: rtl;
+}
+
+/* تحسين أزرار التنقل */
+[dir="rtl"] .nav-button-prev {
+  order: 2;
+}
+
+[dir="rtl"] .nav-button-next {
+  order: 1;
+}
+
+/* تحسين محاذاة النص في الخلايا */
+[dir="rtl"] .text-left {
+  text-align: right;
+}
+
+[dir="rtl"] .text-right {
+  text-align: left;
+}
+
+/* تحسين الهوامش للغة العربية */
+[dir="rtl"] .mr-2 {
+  margin-right: 0;
+  margin-left: 0.5rem;
+}
+
+[dir="rtl"] .ml-2 {
+  margin-left: 0;
+  margin-right: 0.5rem;
+}
+
+[dir="rtl"] .mr-4 {
+  margin-right: 0;
+  margin-left: 1rem;
+}
+
+[dir="rtl"] .ml-4 {
+  margin-left: 0;
+  margin-right: 1rem;
+}
+
+/* تحسين الحشوة للغة العربية */
+[dir="rtl"] .pr-2 {
+  padding-right: 0;
+  padding-left: 0.5rem;
+}
+
+[dir="rtl"] .pl-2 {
+  padding-left: 0;
+  padding-right: 0.5rem;
+}
+
+[dir="rtl"] .pr-4 {
+  padding-right: 0;
+  padding-left: 1rem;
+}
+
+[dir="rtl"] .pl-4 {
+  padding-left: 0;
+  padding-right: 1rem;
+}
+
+/* تحسين تدرج الألوان للغة العربية */
+[dir="rtl"] .gradient-text-rtl {
+  background: linear-gradient(to left, #8B5CF6, #F97316);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* تحسين الظلال للغة العربية */
+[dir="rtl"] .shadow-rtl {
+  box-shadow: -2px 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+/* تحسين الحدود للغة العربية */
+[dir="rtl"] .border-rtl {
+  border-right: none;
+  border-left: 2px solid #e5e7eb;
+}
+
+/* تحسين الاستجابة للشاشات الصغيرة */
+@media (max-width: 768px) {
+  [dir="rtl"] .mobile-rtl {
+    direction: rtl;
+    text-align: right;
+  }
+  
+  [dir="rtl"] .mobile-space-reverse > :not([hidden]) ~ :not([hidden]) {
+    --tw-space-x-reverse: 1;
+  }
+}
+
+/* تحسين إمكانية الوصول للغة العربية */
+[dir="rtl"] .sr-only-rtl {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  right: -10000px;
+}
+
+/* تحسين التحميل والانتقالات */
+[dir="rtl"] .loading-rtl {
+  animation: pulse-rtl 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse-rtl {
+  0%, 100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  50% {
+    opacity: .5;
+    transform: translateX(-5px);
+  }
+}
+
+/* تحسين أزرار الوسائط الاجتماعية */
+[dir="rtl"] .social-button {
+  margin-right: 0;
+  margin-left: 0.5rem;
+}
+
+/* تحسين عناصر القائمة */
+[dir="rtl"] .menu-item {
+  padding-right: 0;
+  padding-left: 1rem;
+}
+
+/* تحسين أشرطة التقدم */
+[dir="rtl"] .progress-bar {
+  direction: rtl;
+}
+
+/* تحسين أزرار التبديل */
+[dir="rtl"] .toggle-switch {
+  direction: rtl;
+}
+
+/* تحسين محددات الألوان */
+[dir="rtl"] .color-picker {
+  direction: rtl;
+}
+
+/* تحسين عناصر السحب والإفلات */
+[dir="rtl"] .drag-handle {
+  margin-right: 0;
+  margin-left: 0.5rem;
+  cursor: move;
+}

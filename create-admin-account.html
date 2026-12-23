@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إنشاء حساب المدير التجريبي</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            max-width: 500px;
+            width: 100%;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        input:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            background: #e2f3ff;
+            color: #0c5460;
+            border: 1px solid #b8daff;
+            margin-bottom: 20px;
+        }
+        .loading {
+            text-align: center;
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 إنشاء حساب المدير التجريبي</h1>
+        
+        <div class="info">
+            <strong>ملاحظة:</strong> هذه الأداة تنشئ حساب مدير تجريبي في قاعدة البيانات Supabase.
+            يجب تشغيلها مرة واحدة فقط.
+        </div>
+
+        <form id="createAdminForm">
+            <div class="form-group">
+                <label for="supabaseUrl">رابط Supabase:</label>
+                <input type="url" id="supabaseUrl" value="https://jtnqcyouncjoebqcalzh.supabase.co" required>
+            </div>
+
+            <div class="form-group">
+                <label for="serviceKey">Service Role Key:</label>
+                <input type="password" id="serviceKey" placeholder="أدخل Service Role Key من لوحة تحكم Supabase" required>
+            </div>
+
+            <div class="form-group">
+                <label for="adminEmail">بريد المدير الإلكتروني:</label>
+                <input type="email" id="adminEmail" value="admin@noorstations.com" required>
+            </div>
+
+            <div class="form-group">
+                <label for="adminPassword">كلمة مرور المدير:</label>
+                <input type="password" id="adminPassword" value="NoorStations2024!" required>
+            </div>
+
+            <div class="form-group">
+                <label for="adminName">اسم المدير:</label>
+                <input type="text" id="adminName" value="مدير النظام" required>
+            </div>
+
+            <button type="submit" id="submitBtn">إنشاء حساب المدير</button>
+        </form>
+
+        <div id="result" class="result"></div>
+    </div>
+
+    <script type="module">
+        import { createClient } from 'https://cdn.skypack.dev/@supabase/supabase-js@2';
+
+        document.getElementById('createAdminForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('submitBtn');
+            const result = document.getElementById('result');
+            
+            // إظهار حالة التحميل
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'جاري الإنشاء...';
+            result.style.display = 'block';
+            result.className = 'result loading';
+            result.innerHTML = '⏳ جاري إنشاء حساب المدير...';
+
+            try {
+                // جمع البيانات
+                const supabaseUrl = document.getElementById('supabaseUrl').value;
+                const serviceKey = document.getElementById('serviceKey').value;
+                const adminEmail = document.getElementById('adminEmail').value;
+                const adminPassword = document.getElementById('adminPassword').value;
+                const adminName = document.getElementById('adminName').value;
+
+                // إنشاء عميل Supabase
+                const supabase = createClient(supabaseUrl, serviceKey);
+
+                // التحقق من وجود المستخدم
+                result.innerHTML = '🔍 التحقق من وجود المستخدم...';
+                const { data: existingUsers, error: listError } = await supabase.auth.admin.listUsers();
+                
+                if (listError) {
+                    throw new Error(`خطأ في جلب المستخدمين: ${listError.message}`);
+                }
+
+                const existingUser = existingUsers.users.find(user => user.email === adminEmail);
+                
+                if (existingUser) {
+                    result.className = 'result success';
+                    result.innerHTML = `
+                        ✅ <strong>المستخدم موجود بالفعل!</strong><br>
+                        📧 البريد: ${adminEmail}<br>
+                        🆔 المعرف: ${existingUser.id}<br>
+                        📅 تاريخ الإنشاء: ${new Date(existingUser.created_at).toLocaleString('ar')}
+                    `;
+                    return;
+                }
+
+                // إنشاء المستخدم الجديد
+                result.innerHTML = '👤 إنشاء مستخدم جديد...';
+                const { data: userData, error: createError } = await supabase.auth.admin.createUser({
+                    email: adminEmail,
+                    password: adminPassword,
+                    email_confirm: true,
+                    user_metadata: {
+                        name: adminName,
+                        role: 'owner'
+                    }
+                });
+
+                if (createError) {
+                    throw new Error(`خطأ في إنشاء المستخدم: ${createError.message}`);
+                }
+
+                // إضافة المستخدم إلى جدول المستخدمين
+                result.innerHTML = '📝 إضافة بيانات المستخدم إلى الجدول...';
+                const { error: insertError } = await supabase
+                    .from('users')
+                    .insert({
+                        id: userData.user.id,
+                        email: adminEmail,
+                        name: adminName,
+                        role: 'owner',
+                        created_at: new Date().toISOString()
+                    });
+
+                if (insertError) {
+                    console.warn('تحذير: لم يتم إضافة البيانات إلى جدول المستخدمين:', insertError.message);
+                }
+
+                // عرض النتيجة النهائية
+                result.className = 'result success';
+                result.innerHTML = `
+                    🎉 <strong>تم إنشاء حساب المدير بنجاح!</strong><br><br>
+                    📧 <strong>البريد الإلكتروني:</strong> ${adminEmail}<br>
+                    🔑 <strong>كلمة المرور:</strong> ${adminPassword}<br>
+                    👤 <strong>الاسم:</strong> ${adminName}<br>
+                    🛡️ <strong>الدور:</strong> owner<br>
+                    🆔 <strong>معرف المستخدم:</strong> ${userData.user.id}<br><br>
+                    ✅ <strong>يمكنك الآن تسجيل الدخول باستخدام هذه البيانات!</strong>
+                `;
+
+            } catch (error) {
+                console.error('خطأ في إنشاء حساب المدير:', error);
+                result.className = 'result error';
+                result.innerHTML = `
+                    ❌ <strong>خطأ في إنشاء حساب المدير:</strong><br>
+                    ${error.message}<br><br>
+                    💡 <strong>تأكد من:</strong><br>
+                    • صحة Service Role Key<br>
+                    • صحة رابط Supabase<br>
+                    • أن لديك صلاحيات الإدارة
+                `;
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'إنشاء حساب المدير';
+            }
+        });
+    </script>
+</body>
+</html>

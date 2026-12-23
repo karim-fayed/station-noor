@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔍 تشخيص مشاكل بيئة الإنتاج</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            background: #f9f9f9;
+        }
+        .section h3 {
+            margin-top: 0;
+            color: #555;
+        }
+        button {
+            padding: 12px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+        }
+        .btn-primary { background: #007bff; }
+        .btn-success { background: #28a745; }
+        .btn-warning { background: #ffc107; color: #333; }
+        .btn-danger { background: #dc3545; }
+        .btn-info { background: #17a2b8; }
+        
+        button:hover { opacity: 0.9; }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+        
+        .result {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+        }
+        .success { background: #d4edda; color: #155724; border-color: #c3e6cb; }
+        .error { background: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+        .warning { background: #fff3cd; color: #856404; border-color: #ffeaa7; }
+        .info { background: #d1ecf1; color: #0c5460; border-color: #bee5eb; }
+        
+        .loading {
+            text-align: center;
+            color: #667eea;
+            font-style: italic;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        code {
+            background: #f1f3f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+        
+        .links {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .links a {
+            color: #667eea;
+            text-decoration: none;
+            margin: 0 10px;
+        }
+        .links a:hover {
+            text-decoration: underline;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-left: 8px;
+        }
+        .status-success { background: #28a745; }
+        .status-error { background: #dc3545; }
+        .status-warning { background: #ffc107; }
+        .status-unknown { background: #6c757d; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 تشخيص مشاكل بيئة الإنتاج</h1>
+
+        <div class="section warning hidden" id="corsWarning">
+            <h3>⚠️ تحذير CORS</h3>
+            <p>يبدو أنك تفتح هذا الملف مباشرة في المتصفح. لتجنب مشاكل CORS، يرجى:</p>
+            <ol>
+                <li>تشغيل خادم محلي: <code>python -m http.server 8080</code></li>
+                <li>أو استخدام Live Server في VS Code</li>
+                <li>ثم فتح الملف عبر: <code>http://localhost:8080/production-debug.html</code></li>
+            </ol>
+            <p>أو استخدم سكريپت Console المتوفر أدناه للاختبار المباشر.</p>
+        </div>
+
+        <div class="section">
+            <h3>📊 حالة النظام</h3>
+            <div id="systemStatus">
+                <div>🔗 الاتصال بـ Supabase: <span class="status-indicator status-unknown"></span> <span id="connectionStatus">غير محدد</span></div>
+                <div>🔑 مفتاح API: <span class="status-indicator status-unknown"></span> <span id="apiKeyStatus">غير محدد</span></div>
+                <div>🔐 تسجيل الدخول: <span class="status-indicator status-unknown"></span> <span id="loginStatus">غير محدد</span></div>
+                <div>🛡️ الصلاحيات: <span class="status-indicator status-unknown"></span> <span id="permissionsStatus">غير محدد</span></div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h3>🔧 أدوات التشخيص</h3>
+            <button type="button" class="btn-primary" onclick="runFullDiagnosis()">🔍 تشخيص شامل</button>
+            <button type="button" class="btn-info" onclick="testConnection()">🔗 اختبار الاتصال</button>
+            <button type="button" class="btn-warning" onclick="testLogin()">🔐 اختبار تسجيل الدخول</button>
+            <button type="button" class="btn-success" onclick="testPermissions()">🛡️ اختبار الصلاحيات</button>
+            <button type="button" class="btn-danger" onclick="showFixes()">🔧 عرض الحلول</button>
+        </div>
+        
+        <div class="section">
+            <h3>📋 نتائج التشخيص</h3>
+            <div id="diagnosticResults" class="result">
+اضغط على "تشخيص شامل" لبدء التحليل...
+            </div>
+        </div>
+        
+        <div class="section">
+            <h3>🎯 اختبار سريع لتسجيل الدخول</h3>
+            <button type="button" class="btn-success" onclick="quickLoginTest()">⚡ اختبار سريع</button>
+            <button type="button" class="btn-info" onclick="copyConsoleScript()">📋 نسخ سكريبت Console</button>
+            <div id="quickTestResult" class="result hidden"></div>
+        </div>
+        
+        <div class="links">
+            <a href="http://localhost:4173" target="_blank" rel="noopener noreferrer">🌐 التطبيق الرئيسي</a>
+            <a href="http://localhost:4173/admin/login" target="_blank" rel="noopener noreferrer">🔑 صفحة تسجيل الدخول</a>
+            <a href="https://supabase.com/dashboard/project/jtnqcyouncjoebqcalzh" target="_blank" rel="noopener noreferrer">⚙️ Supabase Dashboard</a>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://jtnqcyouncjoebqcalzh.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp0bnFjeW91bmNqb2VicWNhbHpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDU1MTkyMTIsImV4cCI6MjA2MTA5NTIxMn0.VWK5DvW4LxFDLZ-RYaQXDABUaPM8y2vGFnXgKwGZ9Dk';
+        const email = 'karim-it@outlook.sa';
+        const password = '|l0v3N@fes';
+
+        // Check if running from file:// protocol (CORS issue)
+        function isCORSIssue() {
+            return window.location.protocol === 'file:';
+        }
+
+        // Show CORS warning if needed
+        function checkCORSAndShowWarning() {
+            if (isCORSIssue()) {
+                document.getElementById('corsWarning').classList.remove('hidden');
+                return true;
+            }
+            return false;
+        }
+        
+        function updateStatus(elementId, status, text) {
+            const element = document.getElementById(elementId);
+            const indicator = element.previousElementSibling;
+            
+            element.textContent = text;
+            indicator.className = `status-indicator status-${status}`;
+        }
+        
+        function showResult(text, type = 'info') {
+            const resultDiv = document.getElementById('diagnosticResults');
+            resultDiv.className = `result ${type}`;
+            resultDiv.textContent = text;
+        }
+        
+        function showLoading(text) {
+            showResult(`⏳ ${text}...`, 'info');
+        }
+        
+        async function testConnection() {
+            showLoading('اختبار الاتصال');
+            updateStatus('connectionStatus', 'unknown', 'جاري الاختبار...');
+
+            if (checkCORSAndShowWarning()) {
+                updateStatus('connectionStatus', 'error', 'CORS');
+                showResult('❌ مشكلة CORS: يرجى تشغيل الملف من خادم محلي', 'error');
+                return false;
+            }
+
+            try {
+                // Test the REST API endpoint instead of root URL
+                const response = await fetch(`${SUPABASE_URL}/rest/v1/`, {
+                    headers: {
+                        'apikey': SUPABASE_ANON_KEY
+                    }
+                });
+                if (response.ok) {
+                    updateStatus('connectionStatus', 'success', 'متصل');
+                    showResult('✅ الاتصال بـ Supabase يعمل بشكل صحيح', 'success');
+                    return true;
+                } else {
+                    updateStatus('connectionStatus', 'error', `خطأ ${response.status}`);
+                    showResult(`❌ خطأ في الاتصال: ${response.status}`, 'error');
+                    return false;
+                }
+            } catch (error) {
+                updateStatus('connectionStatus', 'error', 'فشل');
+                if (error.message.includes('CORS') || error.message.includes('fetch')) {
+                    showResult('❌ مشكلة CORS: يرجى تشغيل الملف من خادم محلي', 'error');
+                    checkCORSAndShowWarning();
+                } else {
+                    showResult(`❌ فشل الاتصال: ${error.message}`, 'error');
+                }
+                return false;
+            }
+        }
+        
+        async function testAPIKey() {
+            updateStatus('apiKeyStatus', 'unknown', 'جاري الاختبار...');
+            
+            try {
+                const response = await fetch(`${SUPABASE_URL}/rest/v1/`, {
+                    headers: {
+                        'apikey': SUPABASE_ANON_KEY,
+                        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+                    }
+                });
+                
+                if (response.status === 200) {
+                    updateStatus('apiKeyStatus', 'success', 'صحيح');
+                    return true;
+                } else if (response.status === 401) {
+                    updateStatus('apiKeyStatus', 'error', 'غير صحيح');
+                    return false;
+                } else {
+                    updateStatus('apiKeyStatus', 'warning', `غير متوقع ${response.status}`);
+                    return false;
+                }
+            } catch (error) {
+                updateStatus('apiKeyStatus', 'error', 'خطأ');
+                return false;
+            }
+        }
+        
+        async function testLogin() {
+            showLoading('اختبار تسجيل الدخول');
+            updateStatus('loginStatus', 'unknown', 'جاري الاختبار...');
+
+            if (checkCORSAndShowWarning()) {
+                updateStatus('loginStatus', 'error', 'CORS');
+                showResult('❌ مشكلة CORS: استخدم سكريپت Console للاختبار', 'error');
+                return false;
+            }
+
+            try {
+                const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'apikey': SUPABASE_ANON_KEY
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.access_token) {
+                    updateStatus('loginStatus', 'success', 'نجح');
+                    showResult(`✅ نجح تسجيل الدخول!\n👤 المستخدم: ${data.user?.email}\n🔑 الرمز: ${data.access_token.substring(0, 20)}...`, 'success');
+                    return true;
+                } else {
+                    updateStatus('loginStatus', 'error', 'فشل');
+                    showResult(`❌ فشل تسجيل الدخول\n💥 الخطأ: ${data.error_description || data.msg || 'خطأ غير معروف'}\n📊 الكود: ${response.status}`, 'error');
+                    return false;
+                }
+            } catch (error) {
+                updateStatus('loginStatus', 'error', 'خطأ شبكة');
+                showResult(`❌ خطأ في الشبكة: ${error.message}`, 'error');
+                return false;
+            }
+        }
+        
+        async function testPermissions() {
+            showLoading('اختبار الصلاحيات');
+            updateStatus('permissionsStatus', 'unknown', 'جاري الاختبار...');
+            
+            const tables = ['stations', 'cities'];
+            let results = '🛡️ نتائج اختبار الصلاحيات:\n\n';
+            let hasPermissions = true;
+            
+            for (const table of tables) {
+                try {
+                    const response = await fetch(`${SUPABASE_URL}/rest/v1/${table}?select=*&limit=1`, {
+                        headers: {
+                            'apikey': SUPABASE_ANON_KEY,
+                            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+                        }
+                    });
+                    
+                    if (response.status === 200) {
+                        results += `✅ جدول ${table}: يمكن الوصول\n`;
+                    } else if (response.status === 401) {
+                        results += `❌ جدول ${table}: لا توجد صلاحية (401)\n`;
+                        hasPermissions = false;
+                    } else {
+                        results += `⚠️ جدول ${table}: استجابة غير متوقعة (${response.status})\n`;
+                        hasPermissions = false;
+                    }
+                } catch (error) {
+                    results += `💥 جدول ${table}: خطأ في الشبكة\n`;
+                    hasPermissions = false;
+                }
+            }
+            
+            updateStatus('permissionsStatus', hasPermissions ? 'success' : 'error', hasPermissions ? 'متاحة' : 'مقيدة');
+            showResult(results, hasPermissions ? 'success' : 'warning');
+            
+            return hasPermissions;
+        }
+        
+        async function runFullDiagnosis() {
+            showLoading('تشغيل التشخيص الشامل');
+            
+            let report = '🔍 تقرير التشخيص الشامل\n';
+            report += '='.repeat(40) + '\n\n';
+            
+            // اختبار الاتصال
+            const connectionOk = await testConnection();
+            report += `🔗 الاتصال: ${connectionOk ? '✅ يعمل' : '❌ فشل'}\n`;
+            
+            if (!connectionOk) {
+                showResult(report + '\n❌ فشل الاتصال الأساسي. لا يمكن المتابعة.', 'error');
+                return;
+            }
+            
+            // اختبار مفتاح API
+            const apiKeyOk = await testAPIKey();
+            report += `🔑 مفتاح API: ${apiKeyOk ? '✅ صحيح' : '❌ غير صحيح'}\n`;
+            
+            // اختبار تسجيل الدخول
+            const loginOk = await testLogin();
+            report += `🔐 تسجيل الدخول: ${loginOk ? '✅ نجح' : '❌ فشل'}\n`;
+            
+            // اختبار الصلاحيات
+            const permissionsOk = await testPermissions();
+            report += `🛡️ الصلاحيات: ${permissionsOk ? '✅ متاحة' : '❌ مقيدة'}\n`;
+            
+            report += '\n' + '='.repeat(40) + '\n';
+            
+            if (loginOk) {
+                report += '🎉 النتيجة: جميع الاختبارات نجحت!\n';
+                report += '✅ يمكن استخدام التطبيق بشكل طبيعي';
+                showResult(report, 'success');
+            } else {
+                report += '⚠️ النتيجة: توجد مشاكل تحتاج إصلاح\n';
+                report += '🔧 راجع قسم "عرض الحلول" للمساعدة';
+                showResult(report, 'warning');
+            }
+        }
+        
+        async function quickLoginTest() {
+            const resultDiv = document.getElementById('quickTestResult');
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result info';
+            resultDiv.textContent = '⏳ جاري الاختبار السريع...';
+            
+            try {
+                const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'apikey': SUPABASE_ANON_KEY
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = `✅ نجح الاختبار السريع!\n👤 ${data.user?.email}\n⏰ ${new Date().toLocaleString('ar')}`;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent = `❌ فشل الاختبار السريع\n💥 ${data.error_description || data.msg}\n📊 كود الخطأ: ${response.status}`;
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ خطأ في الشبكة: ${error.message}`;
+            }
+        }
+        
+        function showFixes() {
+            const fixes = `🔧 حلول المشاكل الشائعة:
+
+1️⃣ للخطأ 401 (Unauthorized):
+   • تحقق من مفتاح API في Supabase Dashboard
+   • راجع إعدادات RLS (Row Level Security)
+   • تأكد من صلاحيات الجداول
+
+2️⃣ للخطأ 400 (Bad Request):
+   • تحقق من بيانات تسجيل الدخول
+   • تأكد من تفعيل Email Authentication
+   • راجع إعدادات Authentication
+
+3️⃣ إعدادات Supabase Dashboard:
+   • Authentication > Settings
+   • تأكد من تفعيل Email provider
+   • أضف localhost:4173 في Site URL
+   • تعطيل Email confirmations للتطوير
+
+4️⃣ إعدادات RLS:
+   • Database > Tables
+   • تعطيل RLS مؤقتاً للاختبار
+   • أو إضافة policies مناسبة
+
+5️⃣ اختبار إضافي:
+   • جرب إنشاء مستخدم جديد
+   • تحقق من logs في Dashboard
+   • اختبر من Postman أو curl`;
+            
+            showResult(fixes, 'info');
+        }
+        
+        function copyConsoleScript() {
+            const script = `// 🔍 سكريبت تشخيص متقدم - لتجنب مشاكل CORS
+// افتح Developer Tools (F12) والصق هذا الكود في Console
+
+console.log('🚀 بدء اختبار تسجيل الدخول...');
+
+const email = '${email}';
+const password = '${password}';
+
+fetch('${SUPABASE_URL}/auth/v1/token?grant_type=password', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'apikey': '${SUPABASE_ANON_KEY}'
+  },
+  body: JSON.stringify({ email, password })
+}).then(r => r.json()).then(d => {
+  if (d.access_token) {
+    console.log('✅ نجح تسجيل الدخول!', d);
+    console.log('🔑 رمز الوصول:', d.access_token.substring(0, 20) + '...');
+  } else {
+    console.log('❌ فشل تسجيل الدخول:', d);
+  }
+}).catch(e => {
+  console.log('💥 خطأ:', e);
+  if (e.message.includes('CORS')) {
+    console.log('💡 نصيحة: تأكد من أنك تستخدم هذا السكريپت في صفحة التطبيق الرئيسي');
+  }
+});`;
+            
+            navigator.clipboard.writeText(script).then(() => {
+                alert('✅ تم نسخ السكريبت! الصقه في Console المتصفح');
+            }).catch(() => {
+                console.log('Script to copy:', script);
+                alert('❌ فشل النسخ. تحقق من Console');
+            });
+        }
+        
+        // تشغيل اختبار أولي
+        setTimeout(() => {
+            // Check for CORS issues first
+            if (checkCORSAndShowWarning()) {
+                showResult('⚠️ تم اكتشاف مشكلة CORS. يرجى اتباع التعليمات أعلاه أو استخدام سكريپت Console.', 'warning');
+            } else {
+                testConnection();
+            }
+        }, 1000);
+    </script>
+</body>
+</html>

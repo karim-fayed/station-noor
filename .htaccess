@@ -1,0 +1,70 @@
+# ========================================================
+# Apache configuration for Station Noor | إعدادات محطات نور
+# ========================================================
+
+# 0. منع عرض محتويات المجلد (Directory Listing)
+Options -Indexes
+
+# 1. إعطاء الأولوية لملف PHP لضمان عمل عداد الصيانة والإطلاق التلقائي
+DirectoryIndex index.php index.html
+
+# 2. تفعيل محرك إعادة الكتابة
+RewriteEngine On
+
+# 3. توجيه الروابط إلى index.php (بدلاً من index.html) 
+# هذا يضمن أن الموقع سيفحص وقت الإطلاق قبل عرض أي محتوى
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /index.php [L]
+
+# 4. ضبط أنواع الملفات (MIME types) لضمان عمل الـ JavaScript والموديولات
+AddType application/javascript .js
+AddType application/javascript .mjs
+AddType text/css .css
+AddType application/json .json
+AddType image/svg+xml .svg
+AddType font/woff2 .woff2
+AddType font/woff .woff
+AddType font/ttf .ttf
+AddType font/eot .eot
+
+# 5. إعدادات الحماية (Security Headers)
+Header always set X-Content-Type-Options nosniff
+Header always set X-Frame-Options DENY
+Header always set X-XSS-Protection "1; mode=block"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+# ملاحظة: إذا كنت تطلب موقع المستخدم للخريطة، ستحتاج لتعديل Permissions-Policy لاحقاً
+Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+
+# 6. التحكم في الكاش للملفات الثابتة (لزيادة السرعة)
+<filesMatch "\.(css|js|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$">
+    Header set Cache-Control "max-age=31536000, public, immutable"
+</filesMatch>
+
+# 7. منع الكاش لملفات الـ HTML لضمان ظهور التحديثات فوراً
+<filesMatch "\.(html|htm)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires 0
+</filesMatch>
+
+# 8. تفعيل ضغط الملفات (Gzip/Deflate) لتقليل حجم البيانات
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/plain
+    AddOutputFilterByType DEFLATE text/html
+    AddOutputFilterByType DEFLATE text/xml
+    AddOutputFilterByType DEFLATE text/css
+    AddOutputFilterByType DEFLATE application/xml
+    AddOutputFilterByType DEFLATE application/xhtml+xml
+    AddOutputFilterByType DEFLATE application/rss+xml
+    AddOutputFilterByType DEFLATE application/javascript
+    AddOutputFilterByType DEFLATE application/x-javascript
+    AddOutputFilterByType DEFLATE application/json
+</IfModule>
+
+# 9. تفعيل CORS لطلبات الـ API (إذا كنت تستخدمها)
+<IfModule mod_headers.c>
+    Header set Access-Control-Allow-Origin "*"
+    Header set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
+    Header set Access-Control-Allow-Headers "Content-Type, Authorization, X-Requested-With"
+</IfModule>

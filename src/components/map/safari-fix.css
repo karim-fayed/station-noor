@@ -1,0 +1,2 @@
+/* Safari-specific fixes - IMPORTANT: do NOT use transform or animation
+   on .mapboxgl-marker elements as it overrides Mapbox's inline positioning */

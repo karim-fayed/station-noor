@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Runner - محطات نور</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #0d1117;
+            color: #c9d1d9;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            background: #161b22;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #30363d;
+        }
+        .test-section {
+            background: #161b22;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #30363d;
+        }
+        .console {
+            background: #0d1117;
+            padding: 15px;
+            border-radius: 4px;
+            max-height: 500px;
+            overflow-y: auto;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+            border: 1px solid #30363d;
+        }
+        .log-line {
+            margin-bottom: 5px;
+            padding: 2px 0;
+        }
+        .log-success {
+            color: #7c3aed;
+        }
+        .log-error {
+            color: #f85149;
+        }
+        .log-warn {
+            color: #d29922;
+        }
+        .log-info {
+            color: #58a6ff;
+        }
+        .button {
+            background: #238636;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 5px;
+            font-weight: 500;
+        }
+        .button:hover {
+            background: #2ea043;
+        }
+        .button.secondary {
+            background: #21262d;
+            border: 1px solid #30363d;
+        }
+        .button.secondary:hover {
+            background: #30363d;
+        }
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .status-card {
+            background: #0d1117;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #30363d;
+        }
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-left: 8px;
+        }
+        .status-online {
+            background: #238636;
+        }
+        .status-offline {
+            background: #da3633;
+        }
+        .status-unknown {
+            background: #6e7681;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧪 Test Runner - محطات نور</h1>
+            <p>أداة اختبار وتشخيص التطبيق في الوقت الفعلي</p>
+        </div>
+
+        <div class="test-section">
+            <h2>📊 حالة الخوادم</h2>
+            <div class="status-grid">
+                <div class="status-card">
+                    <h3>خادم التطوير</h3>
+                    <p>http://localhost:8980/</p>
+                    <span id="dev-indicator" class="status-indicator status-unknown"></span>
+                    <span id="dev-status">جاري التحقق...</span>
+                </div>
+                <div class="status-card">
+                    <h3>خادم الإنتاج</h3>
+                    <p>http://localhost:4173/</p>
+                    <span id="prod-indicator" class="status-indicator status-unknown"></span>
+                    <span id="prod-status">جاري التحقق...</span>
+                </div>
+            </div>
+            <div>
+                <button class="button" onclick="runAllTests()">🚀 تشغيل جميع الاختبارات</button>
+                <button class="button secondary" onclick="checkServers()">🔄 فحص الخوادم</button>
+                <button class="button secondary" onclick="clearConsole()">🗑️ مسح وحدة التحكم</button>
+                <button class="button secondary" onclick="openDevTools()">🔧 فتح أدوات المطور</button>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h2>📝 وحدة التحكم</h2>
+            <div class="console" id="console"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>🔗 روابط سريعة</h2>
+            <div>
+                <button class="button secondary" onclick="openUrl('http://localhost:8980/')">🚀 خادم التطوير</button>
+                <button class="button secondary" onclick="openUrl('http://localhost:4173/')">📦 خادم الإنتاج</button>
+                <button class="button secondary" onclick="openUrl('http://localhost:8980/admin')">👤 لوحة الإدارة</button>
+                <button class="button secondary" onclick="openUrl('http://localhost:8980/admin/login')">🔐 تسجيل الدخول</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const consoleElement = document.getElementById('console');
+        const devStatus = document.getElementById('dev-status');
+        const prodStatus = document.getElementById('prod-status');
+        const devIndicator = document.getElementById('dev-indicator');
+        const prodIndicator = document.getElementById('prod-indicator');
+
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString('ar-SA');
+            const logLine = document.createElement('div');
+            logLine.className = `log-line log-${type}`;
+            logLine.innerHTML = `[${timestamp}] ${message}`;
+            consoleElement.appendChild(logLine);
+            consoleElement.scrollTop = consoleElement.scrollHeight;
+        }
+
+        function clearConsole() {
+            consoleElement.innerHTML = '';
+            log('تم مسح وحدة التحكم', 'info');
+        }
+
+        function openUrl(url) {
+            window.open(url, '_blank');
+            log(`تم فتح ${url}`, 'info');
+        }
+
+        function openDevTools() {
+            log('اضغط F12 لفتح أدوات المطور', 'info');
+        }
+
+        async function checkServer(url, name, statusElement, indicatorElement) {
+            try {
+                log(`🔍 فحص ${name}...`, 'info');
+                
+                // محاولة الاتصال بالخادم
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 5000);
+                
+                const response = await fetch(url, {
+                    method: 'HEAD',
+                    signal: controller.signal,
+                    mode: 'no-cors'
+                });
+                
+                clearTimeout(timeoutId);
+                
+                statusElement.textContent = 'متصل';
+                indicatorElement.className = 'status-indicator status-online';
+                log(`✅ ${name} متاح`, 'success');
+                return true;
+                
+            } catch (error) {
+                statusElement.textContent = 'غير متصل';
+                indicatorElement.className = 'status-indicator status-offline';
+                log(`❌ ${name} غير متاح: ${error.message}`, 'error');
+                return false;
+            }
+        }
+
+        async function checkServers() {
+            log('🔍 بدء فحص الخوادم...', 'info');
+            
+            const devOnline = await checkServer(
+                'http://localhost:8980/', 
+                'خادم التطوير', 
+                devStatus, 
+                devIndicator
+            );
+            
+            const prodOnline = await checkServer(
+                'http://localhost:4173/', 
+                'خادم الإنتاج', 
+                prodStatus, 
+                prodIndicator
+            );
+            
+            if (devOnline && prodOnline) {
+                log('✅ جميع الخوادم تعمل بنجاح', 'success');
+            } else {
+                log('⚠️ بعض الخوادم لا تعمل', 'warn');
+            }
+        }
+
+        async function testPageLoad() {
+            try {
+                log('🔍 اختبار تحميل الصفحة الرئيسية...', 'info');
+                
+                const response = await fetch('http://localhost:8980/');
+                const html = await response.text();
+                
+                if (html.includes('<div id="root">')) {
+                    log('✅ عنصر root موجود', 'success');
+                } else {
+                    log('❌ عنصر root مفقود', 'error');
+                }
+                
+                if (html.includes('محطات نور')) {
+                    log('✅ العنوان صحيح', 'success');
+                } else {
+                    log('⚠️ العنوان قد يكون مفقود', 'warn');
+                }
+                
+            } catch (error) {
+                log(`❌ خطأ في اختبار تحميل الصفحة: ${error.message}`, 'error');
+            }
+        }
+
+        async function runAllTests() {
+            log('🎯 بدء تشغيل جميع الاختبارات...', 'info');
+            
+            await checkServers();
+            await testPageLoad();
+            
+            log('✅ انتهت جميع الاختبارات', 'success');
+        }
+
+        // مراقبة الأخطاء
+        window.addEventListener('error', (event) => {
+            log(`❌ خطأ JavaScript: ${event.message} في ${event.filename}:${event.lineno}`, 'error');
+        });
+
+        window.addEventListener('unhandledrejection', (event) => {
+            log(`❌ وعد مرفوض: ${event.reason}`, 'error');
+        });
+
+        // تشغيل فحص أولي
+        setTimeout(() => {
+            log('🚀 تم تهيئة Test Runner', 'info');
+            checkServers();
+        }, 1000);
+
+        // فحص دوري كل 30 ثانية
+        setInterval(checkServers, 30000);
+    </script>
+</body>
+</html>
