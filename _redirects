@@ -1,0 +1,18 @@
+# Redirects for Cloudflare Pages
+# Handle static assets first (don't redirect these)
+/assets/*  /assets/:splat  200
+/favicon.ico  /favicon.ico  200
+/*.css  /:splat.css  200
+/*.js  /:splat.js  200
+/*.png  /:splat.png  200
+/*.jpg  /:splat.jpg  200
+/*.ico  /:splat.ico  200
+
+# Handle React Router (SPA) routing
+/admin/*  /index.html  200
+/services  /index.html  200
+/contact  /index.html  200
+/security-examples  /index.html  200
+
+# Fallback for all other routes (must be last)
+/*  /index.html  200

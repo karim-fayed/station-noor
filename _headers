@@ -1,0 +1,45 @@
+# Headers for Cloudflare Pages
+/*
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self)
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data: https://cdn.gpteng.co https://maps.googleapis.com https://maps.gstatic.com https://api.mapbox.com https://*.supabase.co https://static.cloudflareinsights.com https://*.cloudflareinsights.com https://gc.kes.v2.scr.kaspersky-labs.com wss://gc.kes.v2.scr.kaspersky-labs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://api.mapbox.com; img-src 'self' data: blob: https: https://maps.googleapis.com https://maps.gstatic.com https://*.googleusercontent.com https://api.mapbox.com https://*.tiles.mapbox.com; connect-src 'self' https://*.supabase.co https://*.mapbox.com https://api.mapbox.com https://events.mapbox.com https://*.tiles.mapbox.com https://*.kaspersky-labs.com http://*.kaspersky-labs.com https://maps.googleapis.com https://static.cloudflareinsights.com https://*.cloudflareinsights.com wss://*.supabase.co; worker-src 'self' blob: data:; frame-src 'self' https://www.google.com https://maps.google.com; font-src 'self' https://fonts.gstatic.com data:; media-src 'self' data: blob:;
+
+# CSS files - IMPORTANT: Fix MIME type
+/assets/*.css
+  Cache-Control: public, max-age=31536000, immutable
+  Content-Type: text/css
+
+# JavaScript files - CRITICAL: Fix MIME type for modules
+/assets/*.js
+  Cache-Control: public, max-age=31536000, immutable
+  Content-Type: application/javascript; charset=utf-8
+  X-Content-Type-Options: nosniff
+
+# Cache static assets
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Cache images
+/assets/*.png
+  Cache-Control: public, max-age=31536000, immutable
+  Content-Type: image/png
+
+/assets/*.jpg
+  Cache-Control: public, max-age=31536000, immutable
+  Content-Type: image/jpeg
+
+/assets/*.ico
+  Cache-Control: public, max-age=31536000, immutable
+  Content-Type: image/x-icon
+
+# HTML files - no cache for SPA routing
+/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+  Content-Type: text/html; charset=utf-8
+
+# Root index.html
+/
+  Cache-Control: no-cache, no-store, must-revalidate
+  Content-Type: text/html; charset=utf-8

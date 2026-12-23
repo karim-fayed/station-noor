@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="msapplication-tap-highlight" content="no" />
+
+  <!-- Inline Error Logger & Global Init -->
+  <script>
+    (function () {
+      // 1. القضاء على الصفحة البيضاء في المهد - معالج أخطاء فوري
+      window.onerror = function (msg, url, line, col, error) {
+        var errorDiv = document.createElement('div');
+        errorDiv.style.cssText = 'position:fixed;top:0;left:0;width:100%;background:#fee;color:#c00;padding:10px;z-index:10000;font-family:sans-serif;font-size:12px;border-bottom:2px solid #c00;';
+        errorDiv.innerHTML = '<strong>⚠️ خطأ في تحميل التطبيق:</strong> ' + msg + '<br><small>' + url + ' L:' + line + '</small>';
+        document.documentElement.appendChild(errorDiv);
+        return false;
+      };
+
+      // 2. معالجة الـ Promises المرفوضة (مثل فشل تحميل الـ Chunks)
+      window.onunhandledrejection = function (event) {
+        console.error('Unhandled Rejection:', event.reason);
+        // لا تظهر تنبيهاً لكل شيء (مثلاً Geolocation يتم التعامل معه)
+        if (event.reason && event.reason.name === 'GeolocationPositionError') return;
+
+        var errorDiv = document.createElement('div');
+        errorDiv.style.cssText = 'position:fixed;bottom:0;left:0;width:100%;background:#fee;color:#c00;padding:10px;z-index:10000;font-family:sans-serif;font-size:12px;border-top:2px solid #c00;';
+        errorDiv.innerHTML = '<strong>🚨 خطأ تقني (Rejection):</strong> ' + (event.reason ? event.reason.message || event.reason : 'Unknown Error');
+        document.documentElement.appendChild(errorDiv);
+      };
+
+      // 3. ضمان وجود الكائنات العالمية قبل تحميل أي شيء آخر
+      window.global = window;
+      window.process = { env: { NODE_ENV: 'production' } };
+    })();
+  </script>
+
+  <!-- Performance optimizations -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://api.mapbox.com" />
+  <link rel="preconnect" href="https://events.mapbox.com" />
+  <!-- إضافة preconnect لـ Supabase لتحسين سرعة جلب البيانات -->
+  <link rel="preconnect" href="https://jtnqcyouncjoebqcalzh.supabase.co" crossorigin />
+  <link rel="dns-prefetch" href="https://jtnqcyouncjoebqcalzh.supabase.co" />
+
+  <title>محطات نور خوي - Noor Khoy Stations</title>
+  <meta name="description" content="موقع محطات نور خوي خوي لخدمات الوقود في المملكة العربية السعودية" />
+
+  <!-- Icons & PWA -->
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="mask-icon" href="/icon.svg" color="#6633cc" />
+  <meta name="theme-color" content="#6633cc" />
+  <link rel="manifest" href="/manifest.json" />
+
+  <meta property="og:title" content="محطات نور خوي - Noor Khoy Stations" />
+  <meta property="og:description" content="موقع محطات نور خوي لخدمات الوقود في المملكة العربية السعودية" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="/favicon.ico" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@noor_stations" />
+  <meta name="twitter:image" content="/favicon.ico" />
+
+  <!-- توفير متغير process في المتصفح -->
+  <script src="/process-shim.js" defer></script>
+
+  <!-- Polyfills للمتصفحات القديمة -->
+  <script src="/polyfills.js" defer></script>
+
+  <!-- React polyfill for production -->
+  <script>
+    // ضمان تحميل React بشكل صحيح في الإنتاج
+    if (typeof window !== 'undefined') {
+      window.global = window.global || window;
+      window.process = window.process || { env: { NODE_ENV: 'production' } };
+
+      // React DevTools hook - فقط إذا لم تكن موجودة بالفعل
+      if (!window.__REACT_DEVTOOLS_GLOBAL_HOOK__) {
+        try {
+          window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
+            isDisabled: true,
+            supportsFiber: true,
+            inject: function () { },
+            onCommitFiberRoot: function () { },
+            onCommitFiberUnmount: function () { }
+          };
+        } catch (e) {
+          // تجاهل الخطأ إذا كانت الخاصية للقراءة فقط
+          console.log('React DevTools already initialized');
+        }
+      }
+    }
+  </script>
+
+  <!-- Removed tracking script to prevent Safari privacy blocks -->
+  <script type="module" crossorigin src="/assets/index-p9beagf4.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/vendor-ui-BA32w1ww.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-react-CIoSO1Ul.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-charts-CrSO1KnW.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-icons-wS7XcGY_.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-CZlO-_Kr.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-motion-CYXrVP_c.js">
+  <link rel="stylesheet" crossorigin href="/assets/index-Dxwf_vis.css">
+</head>
+
+<body>
+  <div id="root"></div>
+</body>
+
+</html>

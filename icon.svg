@@ -1,0 +1,32 @@
+<svg width="180" height="180" viewBox="0 0 180 180"
+  xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#6633cc;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#9333ea;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="180" height="180" rx="40" fill="url(#gradient)"/>
+
+  <!-- Gas pump icon -->
+  <g transform="translate(45, 45)">
+    <!-- Pump body -->
+    <rect x="20" y="30" width="40" height="60" rx="8" fill="white" opacity="0.9"/>
+
+    <!-- Pump handle -->
+    <rect x="60" y="40" width="20" height="8" rx="4" fill="white" opacity="0.9"/>
+    <rect x="75" y="35" width="8" height="18" rx="4" fill="white" opacity="0.9"/>
+
+    <!-- Pump base -->
+    <rect x="15" y="85" width="50" height="15" rx="4" fill="white" opacity="0.9"/>
+
+    <!-- Display screen -->
+    <rect x="25" y="40" width="30" height="20" rx="4" fill="#1F2937" opacity="0.8"/>
+
+    <!-- Fuel drop icon -->
+    <circle cx="40" cy="20" r="8" fill="white" opacity="0.9"/>
+    <path d="M40 12 L44 20 L40 28 L36 20 Z" fill="#6633cc"/>
+  </g>
+</svg>
