@@ -1,0 +1,1 @@
+import{j as e}from"./vendor-react-DdUs4Qc1.js";const s=({className:r="h-12 w-12"})=>e.jsx("div",{className:"min-h-screen flex items-center justify-center",children:e.jsx("div",{className:`animate-spin rounded-full border-t-2 border-b-2 border-noor-purple ${r}`})});export{s as L};

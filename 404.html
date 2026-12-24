@@ -22,28 +22,55 @@
         return false;
       };
 
-      // 2. معالجة الـ Promises المرفوضة (مثل فشل تحميل الـ Chunks)
+      // 2. معالجة الـ Promises المرفوضة (تجاهل أخطاء التتبع/الشبكة غير الحرجة في Safari و Edge)
       window.onunhandledrejection = function (event) {
-        console.error('Unhandled Rejection:', event.reason);
-        // لا تظهر تنبيهاً لكل شيء (مثلاً Geolocation يتم التعامل معه)
-        if (event.reason && event.reason.name === 'GeolocationPositionError') return;
-
-        var errorDiv = document.createElement('div');
-        errorDiv.style.cssText = 'position:fixed;bottom:0;left:0;width:100%;background:#fee;color:#c00;padding:10px;z-index:10000;font-family:sans-serif;font-size:12px;border-top:2px solid #c00;';
-        errorDiv.innerHTML = '<strong>🚨 خطأ تقني (Rejection):</strong> ' + (event.reason ? event.reason.message || event.reason : 'Unknown Error');
-        document.documentElement.appendChild(errorDiv);
+        var reason = event && event.reason;
+        var msg = reason ? (reason.message || String(reason)) : '';
+        var name = reason && reason.name ? reason.name : '';
+        if (
+          name === 'GeolocationPositionError' ||
+          name === 'AbortError' ||
+          name === 'NotAllowedError' ||
+          /Load failed|Failed to fetch|NetworkError|cancelled/i.test(msg)
+        ) {
+          return;
+        }
+        console.error('Unhandled Rejection:', reason);
       };
 
       // 3. ضمان وجود الكائنات العالمية قبل تحميل أي شيء آخر
       window.global = window;
       window.process = { env: { NODE_ENV: 'production' } };
+
+      // 4. التقاط حدث تثبيت التطبيق مبكراً قبل تحميل React
+      window.__deferredPwaPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__deferredPwaPrompt = e;
+      });
+      window.addEventListener('appinstalled', function () {
+        window.__deferredPwaPrompt = null;
+      });
+
+      // 5. إلغاء تسجيل أي Service Worker قديم (/sw.js) يمنع تحديث الحزم البرمجية
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function (regs) {
+          regs.forEach(function (reg) {
+            var scriptUrl = (reg.active && reg.active.scriptURL) || (reg.installing && reg.installing.scriptURL) || '';
+            if (scriptUrl.indexOf('/sw.js') !== -1) {
+              reg.unregister();
+            }
+          });
+        }).catch(function () {});
+      }
     })();
   </script>
 
   <!-- Performance optimizations -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preconnect" href="https://api.mapbox.com" />
+  <link rel="preconnect" href="https://api.mapbox.com" crossorigin />
+  <link rel="dns-prefetch" href="https://api.mapbox.com" />
   <link rel="preconnect" href="https://events.mapbox.com" />
   <!-- إضافة preconnect لـ Supabase لتحسين سرعة جلب البيانات -->
   <link rel="preconnect" href="https://jtnqcyouncjoebqcalzh.supabase.co" crossorigin />
@@ -60,6 +87,12 @@
   <link rel="mask-icon" href="/icon.svg" color="#6633cc" />
   <meta name="theme-color" content="#6633cc" />
   <link rel="manifest" href="/manifest.json" />
+  <script>
+    if (window.location.pathname.indexOf('/admin') === 0) {
+      var adminManifestLink = document.querySelector('link[rel="manifest"]');
+      if (adminManifestLink) adminManifestLink.setAttribute('href', '/admin-manifest.json');
+    }
+  </script>
 
   <meta property="og:title" content="محطات نور خوي - Noor Khoy Stations" />
   <meta property="og:description" content="موقع محطات نور خوي لخدمات الوقود في المملكة العربية السعودية" />
@@ -102,18 +135,137 @@
   </script>
 
   <!-- Removed tracking script to prevent Safari privacy blocks -->
-  <script type="module" crossorigin src="/assets/index-p9beagf4.js"></script>
+  <script type="module" crossorigin src="/assets/index-cNQ8l65h.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/vendor-ui-BA32w1ww.js">
-  <link rel="modulepreload" crossorigin href="/assets/vendor-react-CIoSO1Ul.js">
-  <link rel="modulepreload" crossorigin href="/assets/vendor-charts-CrSO1KnW.js">
-  <link rel="modulepreload" crossorigin href="/assets/vendor-icons-wS7XcGY_.js">
-  <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-CZlO-_Kr.js">
-  <link rel="modulepreload" crossorigin href="/assets/vendor-motion-CYXrVP_c.js">
-  <link rel="stylesheet" crossorigin href="/assets/index-Dxwf_vis.css">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-utils-DabEAp8N.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-react-DdUs4Qc1.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-charts-B2eV3xra.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-icons-B7SlY3Bw.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-motion-D1QCEUre.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DM2ew-ze.js">
+  <link rel="stylesheet" crossorigin href="/assets/index-DIAx1VeI.css">
 </head>
 
 <body>
-  <div id="root"></div>
+  <div id="root">
+    <!--
+      From Uiverse.io by Novaxlo - https://uiverse.io/Novaxlo/rotten-turtle-23
+      MIT License, Copyright (c) Novaxlo (Novaxlo)
+    -->
+    <style>
+      .noor-splash-wrap {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background:
+          radial-gradient(circle at 20% 20%, rgba(241, 123, 33, 0.18) 0%, transparent 45%),
+          radial-gradient(circle at center, #50266F 0%, #2d1245 62%, #170826 100%);
+        font-family: system-ui, -apple-system, sans-serif;
+        padding: 24px;
+        gap: 18px;
+      }
+      .noor-uiverse-loader {
+        width: 12em;
+        height: 3em;
+        color: #ffffff;
+        font-weight: 400;
+        font-style: oblique;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        direction: ltr;
+      }
+      .noor-uiverse-loader p {
+        font-size: 1.5em;
+        margin: 0;
+      }
+      .noor-uiverse-arrows {
+        width: 1.75em;
+        height: 2em;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.5em;
+      }
+      .noor-uiverse-arrow1,
+      .noor-uiverse-arrow2,
+      .noor-uiverse-arrow3,
+      .noor-uiverse-arrow4 {
+        width: 0.75em;
+        height: 0.75em;
+        border: solid 0.05em transparent;
+      }
+      .noor-uiverse-arrowsup,
+      .noor-uiverse-arrowsbottom {
+        width: 100%;
+        height: 25%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .noor-uiverse-arrow1 {
+        clip-path: polygon(100% 0%, 100% 0%, 100% 100%, 0% 100%);
+        animation: noorWhiteChange 2s linear infinite;
+      }
+      .noor-uiverse-arrow2 {
+        clip-path: polygon(0% 0%, 0% 0%, 100% 100%, 0% 100%);
+        animation: noorWhiteChange 2s linear infinite 0.5s;
+      }
+      .noor-uiverse-arrow3 {
+        clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 0%);
+        animation: noorWhiteChange 2s linear infinite 1.5s;
+      }
+      .noor-uiverse-arrow4 {
+        clip-path: polygon(0% 0%, 100% 0%, 0% 100%, 0% 100%);
+        animation: noorWhiteChange 2s linear infinite 1s;
+      }
+      .noor-uiverse-loader p:nth-child(1) { animation: noorChangeFont 2s linear infinite; }
+      .noor-uiverse-loader p:nth-child(2) { animation: noorChangeFont 2s linear infinite 0.1s; }
+      .noor-uiverse-loader p:nth-child(3) { animation: noorChangeFont 2s linear infinite 0.2s; }
+      .noor-uiverse-loader p:nth-child(4) { animation: noorChangeFont 2s linear infinite 0.3s; }
+      .noor-uiverse-loader p:nth-child(5) { animation: noorChangeFont 2s linear infinite 0.4s; }
+      .noor-uiverse-loader p:nth-child(6) { animation: noorChangeFont 2s linear infinite 0.5s; }
+      .noor-uiverse-loader p:nth-child(7) { animation: noorChangeFont 2s linear infinite 0.6s; }
+      @keyframes noorWhiteChange {
+        0% { background-color: transparent; box-shadow: none; }
+        25% { background-color: #F17B21; box-shadow: 0 0 10px rgba(241, 123, 33, 0.7); }
+        50% { background-color: transparent; box-shadow: none; }
+        100% { background-color: transparent; box-shadow: none; }
+      }
+      @keyframes noorChangeFont {
+        0% { padding-bottom: 0em; }
+        50% { padding-bottom: 0em; }
+        75% { padding-bottom: 1em; color: #F17B21; }
+        100% { color: #2d1245; padding-bottom: 0em; }
+      }
+    </style>
+    <div class="noor-splash-wrap">
+      <div class="noor-uiverse-loader" aria-label="Loading">
+        <p>L</p>
+        <p>O</p>
+        <p>A</p>
+        <p>D</p>
+        <p>I</p>
+        <p>N</p>
+        <p>G</p>
+        <div class="noor-uiverse-arrows">
+          <div class="noor-uiverse-arrowsup">
+            <div class="noor-uiverse-arrow1"></div>
+            <div class="noor-uiverse-arrow2"></div>
+          </div>
+          <div class="noor-uiverse-arrowsbottom">
+            <div class="noor-uiverse-arrow3"></div>
+            <div class="noor-uiverse-arrow4"></div>
+          </div>
+        </div>
+      </div>
+      <div style="color:rgba(255,255,255,0.72);font-size:13px;font-weight:600;direction:rtl;">
+        محطات نور خوي • جاري تجهيز الخريطة...
+      </div>
+    </div>
+  </div>
 </body>
 
 </html>
