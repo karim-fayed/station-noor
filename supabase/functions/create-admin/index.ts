@@ -68,15 +68,16 @@ serve(async (req) => {
 
     // قراءة بيانات المستخدم من body الطلب
     const body = await req.json();
-    const { email, password, role, name } = body;
+    const { email, password, role, name, permissions } = body;
     if (!email || !password || !role) {
       throw new Error("يجب توفير البريد الإلكتروني وكلمة المرور والدور");
     }
 
-    const ALLOWED_ROLES = ["owner", "admin", "viewer", "user"];
+    const ALLOWED_ROLES = ["owner", "admin", "viewer", "inspector", "user"];
     if (!ALLOWED_ROLES.includes(String(role).trim())) {
       throw new Error("الدور المحدد غير صالح");
     }
+    const safePermissions = Array.isArray(permissions) ? permissions : [];
 
     // التحقق من عدم وجود المستخدم مسبقًا
     const { data: existingUsers, error: searchError } = await supabaseClient.auth.admin.listUsers();
@@ -99,6 +100,7 @@ serve(async (req) => {
             email: existingUser.email,
             name: name || "Admin User",
             role,
+            permissions: safePermissions,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString()
           });
@@ -136,6 +138,7 @@ serve(async (req) => {
           email: userData.user.email,
           name: name || "Admin User",
           role,
+          permissions: safePermissions,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
         });

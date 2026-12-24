@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2 } from "lucide-react";
+import { ClipboardCheck, Loader2, ShieldCheck, UserCog } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -28,8 +28,34 @@ const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
     email: "",
     password: "",
     name: "",
+    role: "admin",
+    permissions: [],
   });
+  const [accountPreset, setAccountPreset] = useState<"admin" | "inspector" | "monitoring_supervisor">("admin");
   const [isCreating, setIsCreating] = useState(false);
+
+  const handleSelectPreset = (preset: "admin" | "inspector" | "monitoring_supervisor") => {
+    setAccountPreset(preset);
+    if (preset === "inspector") {
+      setNewUser((prev) => ({
+        ...prev,
+        role: "inspector",
+        permissions: ["view_field_monitoring", "conduct_inspection"],
+      }));
+    } else if (preset === "monitoring_supervisor") {
+      setNewUser((prev) => ({
+        ...prev,
+        role: "admin",
+        permissions: ["view_field_monitoring", "conduct_inspection", "approve_inspection"],
+      }));
+    } else {
+      setNewUser((prev) => ({
+        ...prev,
+        role: "admin",
+        permissions: [],
+      }));
+    }
+  };
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,7 +65,8 @@ const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
     
     if (success) {
       // Reset form and close dialog
-      setNewUser({ email: "", password: "", name: "" });
+      setNewUser({ email: "", password: "", name: "", role: "admin", permissions: [] });
+      setAccountPreset("admin");
       onOpenChange(false);
     }
     
@@ -57,6 +84,48 @@ const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
         </DialogHeader>
 
         <form onSubmit={handleCreateUser} className="space-y-4 mt-4">
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium block">نوع الحساب والصلاحية</label>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => handleSelectPreset("inspector")}
+                className={`p-2 rounded-xl border text-center transition-all flex flex-col items-center gap-1 ${
+                  accountPreset === "inspector"
+                    ? "border-noor-purple bg-purple-50 text-noor-purple font-bold"
+                    : "border-slate-200 text-slate-600 hover:border-purple-200"
+                }`}
+              >
+                <ClipboardCheck className="h-4 w-4" />
+                <span className="text-[11px]">مراقب ميداني</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectPreset("monitoring_supervisor")}
+                className={`p-2 rounded-xl border text-center transition-all flex flex-col items-center gap-1 ${
+                  accountPreset === "monitoring_supervisor"
+                    ? "border-noor-orange bg-orange-50 text-noor-orange font-bold"
+                    : "border-slate-200 text-slate-600 hover:border-orange-200"
+                }`}
+              >
+                <UserCog className="h-4 w-4" />
+                <span className="text-[11px]">مشرف على المراقبين</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectPreset("admin")}
+                className={`p-2 rounded-xl border text-center transition-all flex flex-col items-center gap-1 ${
+                  accountPreset === "admin"
+                    ? "border-noor-purple bg-purple-50 text-noor-purple font-bold"
+                    : "border-slate-200 text-slate-600 hover:border-purple-200"
+                }`}
+              >
+                <ShieldCheck className="h-4 w-4" />
+                <span className="text-[11px]">مدير / مخصص</span>
+              </button>
+            </div>
+          </div>
+
           <div className="space-y-2">
             <label htmlFor="email" className="text-sm font-medium">
               البريد الإلكتروني

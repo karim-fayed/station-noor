@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from '@/i18n/LanguageContext';
 import { Fuel, MapPin, Navigation, Compass } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { inferAdminRegion } from '@/constants/saudiHierarchy';
 
 // Import custom hooks
 import { useMapInitialization } from '@/hooks/useMapInitialization';
@@ -68,6 +69,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const { language: contextLanguage } = useLanguage();
   const language = propLanguage || contextLanguage;
   const [componentError, setComponentError] = useState<string | null>(null);
+  const [selectedAdminRegion, setSelectedAdminRegion] = useState<string>('all');
   const [selectedCity, setSelectedCity] = useState<string>('');
   const { toast } = useToast();
 
@@ -336,6 +338,8 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
   const handleBrowseAll = () => {
     setHasMapInteraction(true);
+    setSelectedAdminRegion('all');
+    setSelectedCity('');
     setFilteredStations(stations);
     if (map.current) {
       map.current.flyTo({ center: [45.0, 24.2], zoom: 5, duration: 900 });
@@ -400,6 +404,36 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
     return createPopupContent(station, texts, language, onSelectStation);
   };
 
+  const handleAdminRegionChange = (adminRegion: string) => {
+    setHasMapInteraction(true);
+    setSelectedAdminRegion(adminRegion);
+    setSelectedCity('');
+
+    if (!adminRegion || adminRegion === 'all') {
+      setFilteredStations(stations);
+      if (map.current) {
+        map.current.flyTo({ center: [45.0, 24.2], zoom: 5, duration: 900 });
+      }
+      return;
+    }
+
+    const matched = stations.filter((s) => {
+      const reg = s.administrative_region || inferAdminRegion(s.region, Number(s.latitude), Number(s.longitude));
+      return reg === adminRegion;
+    });
+
+    setFilteredStations(matched);
+
+    if (matched.length > 0 && map.current) {
+      const valid = matched.filter((s) => Number(s.latitude) !== 0 && Number(s.longitude) !== 0);
+      if (valid.length > 0) {
+        const avgLat = valid.reduce((acc, s) => acc + Number(s.latitude), 0) / valid.length;
+        const avgLng = valid.reduce((acc, s) => acc + Number(s.longitude), 0) / valid.length;
+        map.current.flyTo({ center: [avgLng, avgLat], zoom: 7.5, duration: 900 });
+      }
+    }
+  };
+
   const handleCityChange = (cityName: string) => {
     setSelectedCity(cityName);
 
@@ -452,6 +486,8 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
     <div className="w-full h-full flex flex-col">
       <TopControls
         cities={cities}
+        selectedAdminRegion={selectedAdminRegion}
+        onAdminRegionChange={handleAdminRegionChange}
         selectedCity={selectedCity}
         onCityChange={handleCityChange}
         searchTerm={searchTerm}

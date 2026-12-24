@@ -120,8 +120,31 @@ export const UserLocationProvider = ({ children }: { children: ReactNode }) => {
         return;
       }
 
+      let settled = false;
+      const fallbackToIp = async () => {
+        if (settled) return;
+        settled = true;
+        const ipLoc = await fetchLocationByIP();
+        if (ipLoc) {
+          try {
+            sessionStorage.setItem('user_location_cache_v2', JSON.stringify(ipLoc));
+          } catch (e) {}
+        }
+        setLocation(ipLoc);
+        setIsLoading(false);
+        resolve(ipLoc);
+      };
+
+      // مؤقت أمان صارم لأن متصفحات سطح المكتب قد تعلّق getCurrentPosition بدون استدعاء خطأ
+      const hardTimer = window.setTimeout(() => {
+        fallbackToIp();
+      }, 3500);
+
       navigator.geolocation.getCurrentPosition(
         async (position) => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(hardTimer);
           const { latitude, longitude, accuracy } = position.coords;
           const geoInfo = await reverseGeocode(latitude, longitude);
 
@@ -144,20 +167,11 @@ export const UserLocationProvider = ({ children }: { children: ReactNode }) => {
           setIsLoading(false);
           resolve(newLoc);
         },
-        async () => {
-          // في حال رفض الإذن أو انتهاء المهلة، احصل على موقع سريع وافتراضي بدون تجميد
-          const ipLoc = await fetchLocationByIP();
-          if (ipLoc) {
-            try {
-              sessionStorage.setItem('user_location_cache_v2', JSON.stringify(ipLoc));
-            } catch (e) {}
-          }
-          setLocation(ipLoc);
-          setIsLoading(false);
-          resolve(ipLoc);
+        () => {
+          window.clearTimeout(hardTimer);
+          fallbackToIp();
         },
-        // مهلة 3.5 ثوانٍ فقط بدلاً من 10 ثوانٍ وبدون دقة عالية تستهلك البطارية وتؤخر الاستجابة
-        { enableHighAccuracy: false, timeout: 3500, maximumAge: 300000 }
+        { enableHighAccuracy: false, timeout: 3000, maximumAge: 300000 }
       );
     });
   }, []);

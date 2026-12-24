@@ -1,7 +1,8 @@
-export type AdminRole = "owner" | "admin" | "viewer" | "user";
+export type AdminRole = "owner" | "admin" | "viewer" | "inspector" | "user";
 
 export type AdminTabId =
   | "management"
+  | "field-monitoring"
   | "notifications"
   | "users-security"
   | "database"
@@ -103,6 +104,16 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     ],
   },
   {
+    groupAr: "الرقابة الميدانية وتقييم الامتياز",
+    groupEn: "Field Monitoring & Franchise Eval",
+    tabId: "field-monitoring",
+    permissions: [
+      { id: "view_field_monitoring", labelAr: "عرض الرقابة الميدانية", labelEn: "View Field Monitoring", isView: true },
+      { id: "conduct_inspection", labelAr: "تنفيذ زيارة ميدانية / تقييم", labelEn: "Conduct Inspection" },
+      { id: "approve_inspection", labelAr: "اعتماد الزيارات وإغلاق المخالفات", labelEn: "Approve & Close Findings" },
+    ],
+  },
+  {
     groupAr: "الرسائل",
     groupEn: "Contact Messages",
     tabId: "messages",
@@ -168,10 +179,11 @@ export function canAccessAdminTab(
   tabId: AdminTabId
 ): boolean {
   if (role === "owner") return true;
-  if (!role || (role !== "admin" && role !== "viewer")) return false;
+  if (!role || (role !== "admin" && role !== "viewer" && role !== "inspector")) return false;
 
   switch (tabId) {
     case "management":
+      if (role === "inspector") return false;
       if (role === "viewer") {
         return (
           hasPermission(role, permissions, "view_stations") ||
@@ -186,6 +198,13 @@ export function canAccessAdminTab(
         hasPermission(role, permissions, "view_dashboard") ||
         hasPermission(role, permissions, "add_station") ||
         hasPermission(role, permissions, "edit_station")
+      );
+    case "field-monitoring":
+      if (role === "inspector") return true;
+      return (
+        hasPermission(role, permissions, "view_field_monitoring") ||
+        hasPermission(role, permissions, "conduct_inspection") ||
+        hasPermission(role, permissions, "approve_inspection")
       );
     case "notifications":
       return hasPermission(role, permissions, "view_notifications");
@@ -208,6 +227,7 @@ export function canAccessAdminTab(
 
 export const ADMIN_TAB_ORDER: AdminTabId[] = [
   "management",
+  "field-monitoring",
   "notifications",
   "users-security",
   "database",

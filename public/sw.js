@@ -3,13 +3,12 @@
  * Version: 1.1.0  —  2026-02-19
  */
 
-const CACHE_VERSION = 'v1.1.1';
+const CACHE_VERSION = 'v1.2.0';
 const STATIC_CACHE = `noor-static-${CACHE_VERSION}`;
 const DYNAMIC_CACHE = `noor-dynamic-${CACHE_VERSION}`;
 
-// ── الأصول الثابتة (تُخزَّن مع أول تثبيت) ──────────────────────────────────
+// ── الأصول الثابتة (لا نضع '/' هنا أبداً حتى لا يُخزّن index.html قديم) ──
 const STATIC_ASSETS = [
-  '/',
   '/manifest.json',
   '/favicon.ico',
   '/icon.svg',
@@ -78,7 +77,7 @@ self.addEventListener('fetch', (event) => {
             caches.open(STATIC_CACHE).then(c => c.put(request, copy));
           }
           return response;
-        }).catch(() => caches.match('/'));
+        });
       })
     );
     return;

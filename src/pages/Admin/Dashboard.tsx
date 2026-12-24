@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Plus, BarChart3, Building2, RefreshCw, Loader2, Bell, Users, Activity, User, MapPin, Database, Star, Trash2, ArrowRightLeft, Settings, Brain, Shield, Database as DatabaseIcon, Zap, Lock, Mail, MessageSquare, AlertTriangle, Globe } from "lucide-react";
+import { Plus, BarChart3, Building2, RefreshCw, Loader2, Bell, Users, Activity, User, MapPin, Database, Star, Trash2, ArrowRightLeft, Settings, Brain, Shield, Database as DatabaseIcon, Zap, Lock, Mail, MessageSquare, AlertTriangle, Globe, ClipboardCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { GasStation } from "@/types/station";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,6 +21,7 @@ import {
 } from "@/services/stationService";
 import { useLanguage } from "@/i18n/LanguageContext";
 import {
+  ADMIN_TAB_ORDER,
   AdminTabId,
   canAccessAdminTab,
   getFirstAccessibleTab,
@@ -29,6 +30,7 @@ import {
 } from "@/constants/permissions";
 
 import DashboardHeader from "@/components/admin/DashboardHeader";
+import { useAdminPwaConfig } from "@/components/admin/AdminPwaInstallBanner";
 import DashboardTabs from "@/components/admin/DashboardTabs";
 import StationDialog from "@/components/admin/StationDialog";
 import DeleteStationDialog from "@/components/admin/DeleteStationDialog";
@@ -42,6 +44,7 @@ import UserActivityReports from "@/pages/Admin/UserActivityReports";
 import ApprovalCodeManager from "@/components/admin/ApprovalCodeManager";
 import ManagementWrapper from "@/components/admin/ManagementWrapper";
 import DataMigrationButton from "@/components/admin/DataMigrationButton";
+import FieldMonitoringDashboard from "@/components/admin/field-monitoring/FieldMonitoringDashboard";
 
 import DatabaseAdvisor from "@/components/admin/DatabaseAdvisor";
 import FeedbacksView from "@/pages/Admin/Feedbacks";
@@ -51,6 +54,7 @@ import AnalyticsDashboard from "@/components/analytics/AnalyticsDashboard";
 import NetworkMapDashboard from "@/components/admin/NetworkMapDashboard";
 
 const Dashboard = () => {
+  useAdminPwaConfig();
   const [stations, setStations] = useState<GasStation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -654,6 +658,7 @@ const Dashboard = () => {
       {/* هيدر متحرك */}
       <DashboardHeader
         onLogout={handleLogout}
+        userRole={userRole}
       />
 
       {/* Professional Tabbed Interface */}
@@ -661,7 +666,7 @@ const Dashboard = () => {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2, duration: 0.7 }}
-        className="w-full max-w-none px-4 sm:px-6 lg:px-8 pt-1 pb-6"
+        className="w-full max-w-none px-2.5 sm:px-6 lg:px-8 pt-1 pb-6"
       >
         {isReadOnlyRole(userRole) && (
           <div className="mb-3 flex items-center justify-between gap-2 rounded-xl bg-sky-50 border border-sky-200 px-4 py-2 text-xs text-sky-900 font-semibold">
@@ -672,8 +677,31 @@ const Dashboard = () => {
             </span>
           </div>
         )}
+        {userRole === null ? (
+          <div className="bg-white/80 rounded-2xl border border-purple-100 shadow-sm p-10 text-center max-w-md mx-auto my-10 flex flex-col items-center gap-3">
+            <RefreshCw className="w-7 h-7 text-noor-purple animate-spin" />
+            <p className="text-sm font-bold text-slate-600">
+              {language === 'ar' ? 'جاري تحميل صلاحيات الحساب...' : 'Loading account permissions...'}
+            </p>
+          </div>
+        ) : !ADMIN_TAB_ORDER.some((tab) => canAccessAdminTab(userRole, userPermissions, tab)) ? (
+          <div className="bg-white rounded-2xl border border-amber-200 shadow-sm p-8 text-center max-w-xl mx-auto my-10 space-y-3" dir={language === 'ar' ? 'rtl' : 'ltr'}>
+            <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
+              <Shield className="w-6 h-6" />
+            </div>
+            <h2 className="text-lg font-black text-slate-900">
+              {language === 'ar' ? 'لا توجد صلاحيات مفعّلة لهذا الحساب' : 'No Active Dashboard Permissions'}
+            </h2>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              {language === 'ar'
+                ? `الحساب مسجّل حالياً بدور (${userRole}) بدون تبويبات مفعّلة. يرجى من مالك النظام تعديل الدور إلى «مراقب ميداني» أو منح الصلاحيات المطلوبة من إدارة المستخدمين.`
+                : `This account currently has role (${userRole}) with no accessible tabs. Please ask the system owner to update the role or assign permissions.`}
+            </p>
+          </div>
+        ) : (
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full" dir={language === 'ar' ? 'rtl' : 'ltr'}>
-          <TabsList className="flex flex-wrap lg:flex-nowrap w-full mb-8 bg-white shadow-md border rounded-xl p-1.5 h-auto lg:h-16 gap-1.5 sm:gap-2">
+          {ADMIN_TAB_ORDER.filter((tab) => canAccessAdminTab(userRole, userPermissions, tab)).length > 1 && (
+          <TabsList className="flex flex-wrap lg:flex-nowrap w-full mb-5 sm:mb-8 bg-white shadow-md border rounded-xl p-1.5 h-auto lg:h-16 gap-1.5 sm:gap-2">
             {canAccessAdminTab(userRole, userPermissions, 'management') && (
               <TabsTrigger
                 value="management"
@@ -682,6 +710,17 @@ const Dashboard = () => {
                 <Building2 className="h-5 w-5" />
                 <span className="hidden sm:inline">{t('dashboard', 'managementTab')}</span>
                 <span className="sm:hidden">{language === 'ar' ? 'إدارة' : 'Mgmt'}</span>
+              </TabsTrigger>
+            )}
+
+            {canAccessAdminTab(userRole, userPermissions, 'field-monitoring') && (
+              <TabsTrigger
+                value="field-monitoring"
+                className="flex-1 flex items-center justify-center gap-2 py-3 px-2 md:px-4 rounded-lg font-bold transition-all duration-300 data-[state=active]:bg-gradient-to-r data-[state=active]:from-noor-purple data-[state=active]:to-noor-orange data-[state=active]:text-white data-[state=active]:shadow-lg"
+              >
+                <ClipboardCheck className="h-5 w-5" />
+                <span className="hidden sm:inline">{language === 'ar' ? 'الرقابة الميدانية' : 'Field Monitoring'}</span>
+                <span className="sm:hidden">{language === 'ar' ? 'رقابة' : 'Inspect'}</span>
               </TabsTrigger>
             )}
 
@@ -767,6 +806,7 @@ const Dashboard = () => {
               </TabsTrigger>
             )}
           </TabsList>
+          )}
 
           {/* Tab 1: Management - Stations Table and Add Station */}
           {canAccessAdminTab(userRole, userPermissions, 'management') && (
@@ -905,6 +945,18 @@ const Dashboard = () => {
               )}
             </div>
           </TabsContent>
+          )}
+
+          {/* Tab: Field Monitoring */}
+          {canAccessAdminTab(userRole, userPermissions, 'field-monitoring') && (
+            <TabsContent value="field-monitoring" className="space-y-6">
+              <FieldMonitoringDashboard
+                stations={stations}
+                userRole={userRole}
+                userPermissions={userPermissions}
+                onStationPromoted={loadStations}
+              />
+            </TabsContent>
           )}
 
           {/* Tab 2: Notifications */}
@@ -1209,6 +1261,7 @@ const Dashboard = () => {
             </>
           )}
         </Tabs>
+        )}
       </motion.div>
 
       {/* النوافذ المنبثقة */}

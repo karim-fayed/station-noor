@@ -18,6 +18,13 @@ import {
   normalizeOperationStatus,
   normalizeOperationType,
 } from "@/constants/stationConstants";
+import {
+  SAUDI_ADMINISTRATIVE_REGIONS,
+  detectAdminRegionByCoords,
+  getCitiesForAdminRegion,
+  getDistrictsForCity,
+  inferAdminRegion,
+} from "@/constants/saudiHierarchy";
 
 
 interface StationFormProps {
@@ -57,10 +64,37 @@ const StationForm = ({
     onInputChange({
       target: { name: "longitude", value: String(lng) },
     } as React.ChangeEvent<HTMLInputElement>);
+    if (onSelectChange) {
+      const detectedAdmin = detectAdminRegionByCoords(lat, lng);
+      if (detectedAdmin) {
+        onSelectChange("administrative_region", detectedAdmin);
+      }
+    }
     if (triggerHeading) {
       setHeadingAutoTrigger((prev) => prev + 1);
     }
   };
+
+  // استنتاج المنطقة الإدارية تلقائياً عند فتح التعديل إن لم تكن محددة
+  const effectiveAdminRegion =
+    station.administrative_region ||
+    inferAdminRegion(station.region, Number(station.latitude), Number(station.longitude)) ||
+    "";
+
+  const hierarchyCities = getCitiesForAdminRegion(effectiveAdminRegion || null);
+  const combinedCityNames = Array.from(
+    new Set([
+      ...hierarchyCities.map((c) => c.nameAr),
+      ...cities
+        .filter((c) => {
+          if (!effectiveAdminRegion) return true;
+          const inferred = inferAdminRegion(c.nameAr, c.latitude, c.longitude);
+          return !inferred || inferred === effectiveAdminRegion;
+        })
+        .map((c) => c.nameAr),
+    ])
+  );
+  const suggestedDistricts = getDistrictsForCity(station.region);
 
   // التحقق من صلاحيات المستخدم عند تحميل المكون
   useEffect(() => {
@@ -113,12 +147,59 @@ const StationForm = ({
           />
         </div>
 
+        {/* المستوى 1: المنطقة الإدارية */}
+        <div className="space-y-1 col-span-2">
+          <label htmlFor="administrative_region" className="text-xs font-semibold text-slate-700 flex items-center justify-between">
+            <span>{language === 'ar' ? 'المنطقة الإدارية (الإمارة)' : 'Administrative Region'}</span>
+            {effectiveAdminRegion && !station.administrative_region && (
+              <span className="text-[10px] text-purple-600 font-normal">
+                {language === 'ar' ? 'تم الاستنتاج تلقائياً' : 'Auto-detected'}
+              </span>
+            )}
+          </label>
+          <Select
+            value={effectiveAdminRegion}
+            onValueChange={(value) => {
+              if (onSelectChange) {
+                onSelectChange('administrative_region', value);
+                // إذا كانت المدينة الحالية لا تتبع المنطقة المختارة، اترك المستخدم يختار مدينة تابعة
+                const citiesInNew = getCitiesForAdminRegion(value);
+                if (station.region && citiesInNew.length > 0 && !citiesInNew.some((c) => c.nameAr === station.region)) {
+                  onSelectChange('region', '');
+                }
+              }
+            }}
+          >
+            <SelectTrigger id="administrative_region" className="w-full h-9 text-xs bg-purple-50/40 border-purple-200/80">
+              <SelectValue placeholder={language === 'ar' ? 'اختر المنطقة الإدارية (مثل: منطقة عسير، منطقة الرياض...)' : 'Select Administrative Region'} />
+            </SelectTrigger>
+            <SelectContent className="max-h-[260px]">
+              {SAUDI_ADMINISTRATIVE_REGIONS.map((reg) => (
+                <SelectItem key={reg.id} value={reg.nameAr} className="text-xs">
+                  {language === 'ar' ? reg.nameAr : reg.nameEn}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* المستوى 2: المدينة / المحافظة المركزية */}
         <div className="space-y-1">
-          <label htmlFor="region" className="text-xs font-semibold text-slate-700">{t('dashboard', 'region')} *</label>
+          <label htmlFor="region" className="text-xs font-semibold text-slate-700">
+            {language === 'ar' ? 'المدينة / المحافظة المركزية' : 'Central City / Governorate'} *
+          </label>
           <div className="flex gap-1.5">
             <Select
               value={station.region || ""}
-              onValueChange={(value) => onSelectChange && onSelectChange('region', value)}
+              onValueChange={(value) => {
+                if (onSelectChange) {
+                  onSelectChange('region', value);
+                  const inferred = inferAdminRegion(value, Number(station.latitude), Number(station.longitude));
+                  if (inferred && inferred !== station.administrative_region) {
+                    onSelectChange('administrative_region', inferred);
+                  }
+                }
+              }}
               disabled={isLoading}
             >
               <SelectTrigger id="region" className="w-full h-9 text-xs">
@@ -126,14 +207,14 @@ const StationForm = ({
               </SelectTrigger>
               <SelectContent className="max-h-[260px]">
                 {station.region &&
-                  !cities.some((c) => c.nameAr === station.region) && (
+                  !combinedCityNames.includes(station.region) && (
                     <SelectItem value={station.region} className="text-xs">
                       {station.region}
                     </SelectItem>
                   )}
-                {cities.map((city, idx) => (
-                  <SelectItem key={`${city.nameEn || city.nameAr}-${idx}`} value={city.nameAr} className="text-xs">
-                    {city.nameAr}
+                {combinedCityNames.map((cityName, idx) => (
+                  <SelectItem key={`${cityName}-${idx}`} value={cityName} className="text-xs">
+                    {cityName}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -151,17 +232,42 @@ const StationForm = ({
           </div>
         </div>
 
+        {/* المستوى 3: الحي / المنطقة التابعة */}
         <div className="space-y-1">
-          <label htmlFor="sub_region" className="text-xs font-semibold text-slate-700">{t('dashboard', 'subRegion')} *</label>
+          <label htmlFor="sub_region" className="text-xs font-semibold text-slate-700">
+            {language === 'ar' ? 'الحي / المنطقة التابعة' : 'District / Sub-Region'} *
+          </label>
           <Input
             id="sub_region"
             name="sub_region"
             value={station.sub_region || ""}
             onChange={onInputChange}
-            placeholder="مثال: حي النزهة"
+            placeholder="مثال: حي النزهة / المنسك"
             className="h-9 text-xs"
             required
           />
+          {suggestedDistricts.length > 0 && (
+            <div className="flex flex-wrap gap-1 pt-1">
+              {suggestedDistricts.slice(0, 6).map((dist) => (
+                <button
+                  key={dist}
+                  type="button"
+                  onClick={() =>
+                    onInputChange({
+                      target: { name: "sub_region", value: dist },
+                    } as React.ChangeEvent<HTMLInputElement>)
+                  }
+                  className={`text-[10px] px-2 py-0.5 rounded-full border transition-colors ${
+                    station.sub_region === dist
+                      ? "bg-noor-purple text-white border-noor-purple"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-purple-50 hover:text-noor-purple"
+                  }`}
+                >
+                  {dist}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <SmartLocationPicker

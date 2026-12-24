@@ -54,6 +54,7 @@ import {
   normalizeOperationStatus,
   normalizeOperationType,
 } from "@/constants/stationConstants";
+import { SAUDI_ADMINISTRATIVE_REGIONS, inferAdminRegion } from "@/constants/saudiHierarchy";
 import { hasPermission, isReadOnlyRole } from "@/constants/permissions";
 import {
   Tooltip,
@@ -126,6 +127,7 @@ const StationsTable = ({
   const { toast } = useToast();
   const canEditStations =
     !isReadOnlyRole(userRole) && hasPermission(userRole, userPermissions, "edit_station");
+  const [adminRegionFilter, setAdminRegionFilter] = useState<string>("ALL");
   const [opTypeFilter, setOpTypeFilter] = useState<string>("ALL");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [inlineOverrides, setInlineOverrides] = useState<Record<string, Partial<GasStation>>>({});
@@ -246,7 +248,13 @@ const StationsTable = ({
           const station = override ? { ...rawStation, ...override } : rawStation;
           const opType = normalizeOperationType(station.operation_type, station.additional_info);
           const opStatus = normalizeOperationStatus(station.status, station.additional_info);
+          const adminReg =
+            station.administrative_region ||
+            inferAdminRegion(station.region, Number(station.latitude), Number(station.longitude));
 
+          if (adminRegionFilter !== "ALL" && adminReg !== adminRegionFilter) {
+            return false;
+          }
           if (opTypeFilter !== "ALL") {
             if (opTypeFilter === "UNASSIGNED" ? opType !== null : opType !== opTypeFilter) {
               return false;
@@ -271,6 +279,7 @@ const StationsTable = ({
 
         return (
           textContains(station.name, term) ||
+          textContains(station.administrative_region, term) ||
           textContains(station.region, term) ||
           textContains(station.sub_region, term) ||
           textContains(station.fuel_types, term) ||
@@ -306,7 +315,7 @@ const StationsTable = ({
 
       return result;
     },
-    [duplicateStations, inlineOverrides, opTypeFilter, statusFilter]
+    [duplicateStations, inlineOverrides, adminRegionFilter, opTypeFilter, statusFilter]
   );
 
   const handleBulkAutoCalculateHeadings = async () => {
@@ -589,6 +598,22 @@ const StationsTable = ({
             </div>
 
             <div className="flex flex-wrap sm:flex-nowrap gap-2">
+              <Select value={adminRegionFilter} onValueChange={setAdminRegionFilter}>
+                <SelectTrigger className="w-full sm:w-[175px] bg-white border-noor-purple/30 text-xs font-semibold">
+                  <SelectValue placeholder={language === "ar" ? "المنطقة الإدارية" : "Admin Region"} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL" className="text-xs font-semibold">
+                    {language === "ar" ? "كل المناطق الإدارية" : "All Admin Regions"}
+                  </SelectItem>
+                  {SAUDI_ADMINISTRATIVE_REGIONS.map((reg) => (
+                    <SelectItem key={reg.id} value={reg.nameAr} className="text-xs">
+                      {language === "ar" ? reg.nameAr : reg.nameEn}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
               <Select value={opTypeFilter} onValueChange={setOpTypeFilter}>
                 <SelectTrigger className="w-full sm:w-[175px] bg-white border-noor-purple/30 text-xs font-semibold">
                   <SelectValue placeholder={language === "ar" ? "نوع التشغيل" : "Operation Type"} />
@@ -859,8 +884,15 @@ const StationsTable = ({
                           </div>
                         </TableCell>
 
-                        {/* المنطقة */}
-                        <TableCell className="text-gray-700">{station.region || "-"}</TableCell>
+                        {/* المنطقة / المحافظة + المنطقة الإدارية */}
+                        <TableCell className="text-gray-700">
+                          <div className="font-medium text-gray-800">{station.region || "-"}</div>
+                          {(station.administrative_region || inferAdminRegion(station.region, Number(station.latitude), Number(station.longitude))) && (
+                            <div className="text-[10px] text-purple-600/80 font-medium">
+                              {station.administrative_region || inferAdminRegion(station.region, Number(station.latitude), Number(station.longitude))}
+                            </div>
+                          )}
+                        </TableCell>
 
                         {/* الحي / الموقع الفرعي */}
                         <TableCell className="text-gray-700">{station.sub_region || "-"}</TableCell>

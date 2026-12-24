@@ -128,6 +128,7 @@ export const useUserManagement = () => {
             password: newUser.password.trim(),
             name: newUser.name || newUser.email.trim(),
             role: targetRole,
+            permissions: targetPermissions,
           },
         });
         if (!fnError && fnData?.user?.id) {
@@ -156,7 +157,7 @@ export const useUserManagement = () => {
       }
 
       if (createdUserId) {
-        await (adminSupabase || supabase).from('admin_users').upsert({
+        const { error: upsertError } = await (adminSupabase || supabase).from('admin_users').upsert({
           id: createdUserId,
           email: newUser.email.trim(),
           name: newUser.name || newUser.email.trim(),
@@ -164,6 +165,16 @@ export const useUserManagement = () => {
           permissions: targetPermissions,
           updated_at: new Date().toISOString(),
         });
+
+        if (upsertError) {
+          console.error("Error saving admin_users record:", upsertError);
+          if (upsertError.code === "23514" || upsertError.message?.includes("check constraint")) {
+            throw new Error(
+              "قاعدة البيانات لا تزال تمنع هذا الدور. يرجى تشغيل ملف الترحيل 20261224_inspector_role_support.sql في Supabase SQL Editor أولاً."
+            );
+          }
+          throw new Error(upsertError.message || "فشل حفظ بيانات الدور والصلاحيات في جدول admin_users");
+        }
       }
 
       toast({

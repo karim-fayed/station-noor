@@ -8,11 +8,13 @@ import FloatingMenuButton from "@/components/FloatingMenuButton";
 import LocationPermissionDialog from "@/components/LocationPermissionDialog";
 import WelcomeMessage from "@/components/WelcomeMessage";
 import WelcomeCleanup from "@/components/WelcomeCleanup";
-import NotificationPermissionModal from "@/components/NotificationPermissionModal";
 
-// Lazy load heavy components with priority for map
-const FastMapLoader = lazy(() => import("@/components/map/FastMapLoader"));
+// Direct import of FastMapLoader eliminates double-lazy network waterfall on first load
+import FastMapLoader from "@/components/map/FastMapLoader";
 const GasStationList = lazy(() => import("@/components/GasStationList"));
+const NotificationPermissionModal = lazy(() => import("@/components/NotificationPermissionModal"));
+const LiveNavigationOverlay = lazy(() => import("@/components/navigation/LiveNavigationOverlay"));
+const StationArrivalModal = lazy(() => import("@/components/navigation/StationArrivalModal"));
 
 import { GasStation } from "@/types/station";
 import { fetchStations, getCachedStations } from "@/services/stationService";
@@ -20,8 +22,6 @@ import { motion } from "framer-motion";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { analyticsService } from "@/services/analyticsTrackingService";
 import { MapPin, ListFilter, Fuel, Compass } from "lucide-react";
-import LiveNavigationOverlay from "@/components/navigation/LiveNavigationOverlay";
-import StationArrivalModal from "@/components/navigation/StationArrivalModal";
 import { navigationGeofenceService } from "@/services/navigationGeofenceService";
 
 const Index = () => {
@@ -262,7 +262,9 @@ const Index = () => {
             </div>
 
             {/* ===== قسم إدارة الإشعارات ===== */}
-            <NotificationPermissionModal />
+            <Suspense fallback={null}>
+              <NotificationPermissionModal />
+            </Suspense>
 
             {/* محتوى التبويب النشط */}
             <motion.div
@@ -273,18 +275,16 @@ const Index = () => {
               className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden p-1.5"
             >
               {activeTab === 'map' ? (
-                <Suspense fallback={<OptimizedLoading message="جاري تحميل الخريطة..." />}>
-                  <FastMapLoader
-                    selectedStation={selectedStation}
-                    onSelectStation={handleSelectStation}
-                    stations={stations}
-                    initBackgroundLocation={!locationInitializedRef.current}
-                    onLocationInitialized={() => {
-                      locationInitializedRef.current = true;
-                    }}
-                    onDisplayedCountChange={setDisplayedStationsCount}
-                  />
-                </Suspense>
+                <FastMapLoader
+                  selectedStation={selectedStation}
+                  onSelectStation={handleSelectStation}
+                  stations={stations}
+                  initBackgroundLocation={!locationInitializedRef.current}
+                  onLocationInitialized={() => {
+                    locationInitializedRef.current = true;
+                  }}
+                  onDisplayedCountChange={setDisplayedStationsCount}
+                />
               ) : (
                 <Suspense fallback={<OptimizedLoading message="جاري تحميل قائمة المحطات..." />}>
                   <GasStationList
@@ -345,35 +345,39 @@ const Index = () => {
 
       {/* شريط الملاحة الحية المباشرة ونظام التحقق الجغرافي Geofence */}
       {!arrivalModalData.open && (
-        <LiveNavigationOverlay
-          onArrivalTrigger={() => {
-            const currentNav = navigationGeofenceService.getState();
-            if (currentNav.targetStation) {
-              const verifiedCheck = navigationGeofenceService.manualVerifyArrival(currentNav.targetStation);
-              setSelectedStation(null);
-              setArrivalModalData({
-                open: true,
-                station: currentNav.targetStation,
-                isVerified: verifiedCheck.isVerified,
-                distanceMeters: verifiedCheck.distanceMeters ?? (currentNav.distanceMeters || null),
-              });
-            }
-          }}
-        />
+        <Suspense fallback={null}>
+          <LiveNavigationOverlay
+            onArrivalTrigger={() => {
+              const currentNav = navigationGeofenceService.getState();
+              if (currentNav.targetStation) {
+                const verifiedCheck = navigationGeofenceService.manualVerifyArrival(currentNav.targetStation);
+                setSelectedStation(null);
+                setArrivalModalData({
+                  open: true,
+                  station: currentNav.targetStation,
+                  isVerified: verifiedCheck.isVerified,
+                  distanceMeters: verifiedCheck.distanceMeters ?? (currentNav.distanceMeters || null),
+                });
+              }
+            }}
+          />
+        </Suspense>
       )}
 
       {/* نافذة التقييم التفاعلية والإبلاغ عن المشكلات عند الوصول أو بطلب العميل */}
       {arrivalModalData.station && (
-        <StationArrivalModal
-          open={arrivalModalData.open}
-          onClose={() => {
-            setArrivalModalData(prev => ({ ...prev, open: false }));
-            navigationGeofenceService.stopNavigation();
-          }}
-          station={arrivalModalData.station}
-          isVerifiedArrival={arrivalModalData.isVerified}
-          distanceMeters={arrivalModalData.distanceMeters}
-        />
+        <Suspense fallback={null}>
+          <StationArrivalModal
+            open={arrivalModalData.open}
+            onClose={() => {
+              setArrivalModalData(prev => ({ ...prev, open: false }));
+              navigationGeofenceService.stopNavigation();
+            }}
+            station={arrivalModalData.station}
+            isVerifiedArrival={arrivalModalData.isVerified}
+            distanceMeters={arrivalModalData.distanceMeters}
+          />
+        </Suspense>
       )}
     </motion.div >
   );

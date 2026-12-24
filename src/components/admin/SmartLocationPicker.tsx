@@ -3,7 +3,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Link2, MapPin, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import { Link2, MapPin, Loader2, CheckCircle2, AlertCircle, LocateFixed } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { isShortGoogleMapsUrl, parseLocationInput } from "@/utils/locationParser";
 
@@ -30,6 +30,7 @@ export const SmartLocationPicker: React.FC<SmartLocationPickerProps> = ({
 }) => {
   const [locationText, setLocationText] = useState("");
   const [isResolving, setIsResolving] = useState(false);
+  const [isLocatingGps, setIsLocatingGps] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
@@ -93,12 +94,27 @@ export const SmartLocationPicker: React.FC<SmartLocationPickerProps> = ({
     mapRef.current = map;
     markerRef.current = marker;
 
-    // Fix rendering inside Dialog animation
-    setTimeout(() => {
-      map.invalidateSize();
-    }, 250);
+    // Fix rendering & keep marker dead-center after Dialog animation or mobile resize
+    const recenterMap = () => {
+      if (!mapRef.current || !markerRef.current) return;
+      const pos = markerRef.current.getLatLng();
+      mapRef.current.invalidateSize({ pan: false });
+      mapRef.current.setView(pos, mapRef.current.getZoom(), { animate: false });
+    };
+
+    const t1 = window.setTimeout(recenterMap, 120);
+    const t2 = window.setTimeout(recenterMap, 320);
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && mapContainerRef.current) {
+      ro = new ResizeObserver(() => recenterMap());
+      ro.observe(mapContainerRef.current);
+    }
 
     return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      if (ro) ro.disconnect();
       map.remove();
       mapRef.current = null;
       markerRef.current = null;
@@ -204,18 +220,59 @@ export const SmartLocationPicker: React.FC<SmartLocationPickerProps> = ({
     }
   };
 
+  const handleUseCurrentGps = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setFeedback({ type: "error", message: "المتصفح لا يدعم تحديد الموقع GPS." });
+      return;
+    }
+    setIsLocatingGps(true);
+    setFeedback(null);
+    let done = false;
+    const timer = window.setTimeout(() => {
+      if (!done) {
+        done = true;
+        setIsLocatingGps(false);
+        setFeedback({
+          type: "error",
+          message: "انتهت مهلة GPS. الصق رابط خرائط جوجل أو حدد الموقع بالنقر على الخريطة.",
+        });
+      }
+    }, 4500);
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        if (done) return;
+        done = true;
+        window.clearTimeout(timer);
+        setIsLocatingGps(false);
+        applyExtractedCoords(pos.coords.latitude, pos.coords.longitude);
+      },
+      () => {
+        if (done) return;
+        done = true;
+        window.clearTimeout(timer);
+        setIsLocatingGps(false);
+        setFeedback({
+          type: "error",
+          message: "تعذر التقاط موقعك الحالي. الصق رابط خرائط جوجل أو حدد الدبوس على الخريطة.",
+        });
+      },
+      { enableHighAccuracy: true, timeout: 4000, maximumAge: 60000 }
+    );
+  };
+
   return (
-    <div className="col-span-2 rounded-xl border border-purple-200/80 bg-gradient-to-br from-purple-50/60 via-white to-orange-50/40 p-3 space-y-2.5">
-      <div className="flex items-center justify-between gap-2">
+    <div className="col-span-2 rounded-2xl border border-purple-200/90 bg-gradient-to-br from-purple-50/70 via-white to-orange-50/40 p-2.5 sm:p-3.5 space-y-2 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 sm:gap-2">
         <label
           htmlFor="smart-location-input"
-          className="text-xs font-bold text-noor-purple flex items-center gap-1.5"
+          className="text-xs sm:text-[13px] font-bold text-noor-purple flex items-center gap-1.5"
         >
-          <Link2 className="w-3.5 h-3.5 text-noor-orange" />
-          الصق رابط خرائط جوجل أو الإحداثيات
+          <Link2 className="w-4 h-4 text-noor-orange shrink-0" />
+          <span>الصق رابط خرائط جوجل أو الإحداثيات</span>
         </label>
-        <span className="text-[10px] text-slate-500">
-          يدعم الروابط الطويلة والمختصرة و 24.7136, 46.6753
+        <span className="text-[11px] text-slate-500">
+          يدعم الروابط الطويلة والمختصرة (maps.app.goo.gl)
         </span>
       </div>
 
@@ -226,24 +283,41 @@ export const SmartLocationPicker: React.FC<SmartLocationPickerProps> = ({
           value={locationText}
           onChange={handleChange}
           onPaste={handlePaste}
-          placeholder="مثال: https://maps.app.goo.gl/... أو 24.7136, 46.6753"
-          className="h-9 text-xs bg-white flex-1 dir-ltr text-left"
+          placeholder="https://maps.app.goo.gl/... أو 24.7136, 46.6753"
+          className="h-10 sm:h-9 text-xs bg-white flex-1 dir-ltr text-left rounded-xl"
           dir="ltr"
         />
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => void handleExtract()}
-          disabled={isResolving}
-          className="h-9 px-3 text-xs font-bold bg-gradient-to-r from-noor-purple to-noor-orange text-white hover:opacity-95 shrink-0 flex items-center gap-1.5"
-        >
-          {isResolving ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          ) : (
-            <MapPin className="w-3.5 h-3.5" />
-          )}
-          {isResolving ? "جاري الاستخراج..." : "استخراج وتحديد على الخريطة"}
-        </Button>
+        <div className="grid grid-cols-2 sm:flex gap-1.5 shrink-0">
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => void handleExtract()}
+            disabled={isResolving}
+            className="h-10 sm:h-9 px-3 text-xs font-bold bg-gradient-to-r from-noor-purple to-noor-orange text-white hover:opacity-95 rounded-xl flex items-center justify-center gap-1.5"
+          >
+            {isResolving ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <MapPin className="w-3.5 h-3.5" />
+            )}
+            <span>{isResolving ? "جاري الاستخراج..." : "استخراج الموقع"}</span>
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={handleUseCurrentGps}
+            disabled={isLocatingGps}
+            className="h-10 sm:h-9 px-2.5 text-xs font-bold border-purple-200 text-noor-purple bg-white hover:bg-purple-50 rounded-xl flex items-center justify-center gap-1"
+          >
+            {isLocatingGps ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <LocateFixed className="w-3.5 h-3.5" />
+            )}
+            <span>موقعي (GPS)</span>
+          </Button>
+        </div>
       </div>
 
       {feedback && (
@@ -266,10 +340,10 @@ export const SmartLocationPicker: React.FC<SmartLocationPickerProps> = ({
       <div className="space-y-1">
         <div
           ref={mapContainerRef}
-          className="h-44 w-full rounded-lg border border-slate-200 overflow-hidden bg-slate-100 z-0"
+          className="h-36 sm:h-44 w-full rounded-xl border border-slate-200 overflow-hidden bg-slate-100 z-0"
         />
         <p className="text-[10px] text-slate-500">
-          يمكنك النقر على الخريطة أو سحب الدبوس لضبط الموقع بدقة، أو تعديل خط العرض والطول يدوياً أدناه.
+          انقر على الخريطة أو اسحب الدبوس لضبط الموقع بدقة.
         </p>
       </div>
     </div>

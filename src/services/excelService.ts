@@ -4,12 +4,14 @@ import { GasStation } from '@/types/station';
 import { supabase } from '@/integrations/supabase/client';
 import { addStation } from './stationService';
 import { normalizeOperationStatus, normalizeOperationType, OperationStatus, OperationType } from '@/constants/stationConstants';
+import { inferAdminRegion } from '@/constants/saudiHierarchy';
 import { isValidExcelFile, readExcelSecurely } from '@/utils/secureExcel';
 import { isShortGoogleMapsUrl, parseLocationInput } from '@/utils/locationParser';
 
 export interface ExcelPreviewRow {
   rowIndex: number;
   name: string;
+  administrative_region?: string;
   region: string;
   sub_region: string;
   latitude: number | null;
@@ -52,6 +54,7 @@ export const exportStationsToExcel = async (stations: GasStation[]): Promise<voi
     // تحويل البيانات إلى تنسيق مناسب للتصدير
     const data = stations.map(station => ({
       'الاسم': station.name,
+      'المنطقة الإدارية': station.administrative_region || inferAdminRegion(station.region, station.latitude, station.longitude) || '',
       'المنطقة': station.region,
       'الموقع الفرعي': station.sub_region,
       'خط العرض': station.latitude,
@@ -343,8 +346,9 @@ export const parseAndResolveExcelStations = async (
 
   const previewRows: ExcelPreviewRow[] = rawRows.map((row, index) => {
     const name = getFirstColumnValue(row, ['الاسم', 'الاسم (إلزامي)', 'name', 'Station Name', 'station_name']);
-    const region = getFirstColumnValue(row, ['المنطقة', 'المنطقة (إلزامي)', 'المدينة', 'region', 'Region', 'city', 'City']);
-    const sub_region = getFirstColumnValue(row, ['الموقع الفرعي', 'الموقع الفرعي (إلزامي)', 'sub_region', 'Sub Region', 'Location']);
+    const administrative_region = getFirstColumnValue(row, ['المنطقة الإدارية', 'administrative_region', 'الإمارة', 'province', 'Province']);
+    const region = getFirstColumnValue(row, ['المنطقة', 'المنطقة (إلزامي)', 'المدينة', 'المحافظة', 'region', 'Region', 'city', 'City']);
+    const sub_region = getFirstColumnValue(row, ['الموقع الفرعي', 'الموقع الفرعي (إلزامي)', 'الحي', 'sub_region', 'Sub Region', 'Location']);
     const map_link = getFirstColumnValue(row, [
       'map_link',
       'رابط الموقع',
@@ -396,6 +400,7 @@ export const parseAndResolveExcelStations = async (
     return {
       rowIndex: index + 1,
       name,
+      administrative_region: administrative_region || inferAdminRegion(region, lat, lng) || '',
       region,
       sub_region,
       latitude: lat,
@@ -501,6 +506,10 @@ export const savePreviewStationsToSupabase = async (
 
           const station: Omit<GasStation, 'id'> = {
             name: item.name.trim(),
+            administrative_region:
+              item.administrative_region?.trim() ||
+              inferAdminRegion(item.region, item.latitude, item.longitude) ||
+              undefined,
             region: item.region.trim(),
             sub_region: item.sub_region.trim(),
             latitude: item.latitude!,

@@ -2,6 +2,7 @@
 import { motion } from "framer-motion";
 import LoginHeader from "@/components/admin/LoginHeader";
 import AuthForm from "@/components/admin/AuthForm";
+import AdminPwaInstallBanner from "@/components/admin/AdminPwaInstallBanner";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useEffect, useState } from "react";
 
@@ -80,6 +81,7 @@ const LoginPage = () => {
         >
           <LoginHeader />
           <AuthForm />
+          <AdminPwaInstallBanner />
         </motion.div>
       </motion.div>
     </div>

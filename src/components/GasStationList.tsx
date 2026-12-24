@@ -35,6 +35,7 @@ import { useLocation } from "@/contexts/LocationContext";
 import { analyticsService } from "@/services/analyticsTrackingService";
 import { isOppositeHeading } from "@/utils/headingUtils";
 import { useToast } from "@/hooks/use-toast";
+import { SAUDI_ADMINISTRATIVE_REGIONS, inferAdminRegion } from "@/constants/saudiHierarchy";
 import {
   Pagination,
   PaginationContent,
@@ -144,6 +145,7 @@ const GasStationList: React.FC<GasStationListProps> = ({
   const language = propLanguage || contextLanguage;
   const isAr = language === "ar";
 
+  const [selectedAdminRegion, setSelectedAdminRegion] = useState<string>("all");
   const [selectedRegion, setSelectedRegion] = useState<string>("all");
   const [fuelFilter, setFuelFilter] = useState<FuelFilter>("all");
   const [searchTerm, setSearchTerm] = useState<string>("");
@@ -191,10 +193,27 @@ const GasStationList: React.FC<GasStationListProps> = ({
     [stations]
   );
 
-  const regions = useMemo(() => {
-    const uniqueRegions = Array.from(new Set(publicSafeStations.map((s) => s.region)));
-    return uniqueRegions.filter(Boolean).sort();
+  const adminRegions = useMemo(() => {
+    const present = new Set(
+      publicSafeStations
+        .map((s) => s.administrative_region || inferAdminRegion(s.region, s.latitude, s.longitude))
+        .filter(Boolean) as string[]
+    );
+    return SAUDI_ADMINISTRATIVE_REGIONS.filter((r) => present.has(r.nameAr)).map((r) => r.nameAr);
   }, [publicSafeStations]);
+
+  const regions = useMemo(() => {
+    const source =
+      selectedAdminRegion === "all"
+        ? publicSafeStations
+        : publicSafeStations.filter(
+            (s) =>
+              (s.administrative_region || inferAdminRegion(s.region, s.latitude, s.longitude)) ===
+              selectedAdminRegion
+          );
+    const uniqueRegions = Array.from(new Set(source.map((s) => s.region)));
+    return uniqueRegions.filter(Boolean).sort();
+  }, [publicSafeStations, selectedAdminRegion]);
 
   const handleActivateGps = () => {
     if (!navigator.geolocation) {
@@ -264,6 +283,14 @@ const GasStationList: React.FC<GasStationListProps> = ({
       return st;
     });
 
+    if (selectedAdminRegion !== "all") {
+      list = list.filter(
+        (s) =>
+          (s.administrative_region || inferAdminRegion(s.region, s.latitude, s.longitude)) ===
+          selectedAdminRegion
+      );
+    }
+
     if (selectedRegion !== "all") {
       list = list.filter((s) => s.region === selectedRegion);
     }
@@ -292,6 +319,7 @@ const GasStationList: React.FC<GasStationListProps> = ({
       list = list.filter(
         (s) =>
           s.name?.toLowerCase().includes(q) ||
+          s.administrative_region?.toLowerCase().includes(q) ||
           s.region?.toLowerCase().includes(q) ||
           s.sub_region?.toLowerCase().includes(q) ||
           s.fuel_types?.toLowerCase().includes(q)
@@ -306,6 +334,7 @@ const GasStationList: React.FC<GasStationListProps> = ({
   }, [
     publicSafeStations,
     activeCoords,
+    selectedAdminRegion,
     selectedRegion,
     fuelFilter,
     onRouteOnly,
@@ -429,15 +458,37 @@ const GasStationList: React.FC<GasStationListProps> = ({
           })}
         </div>
 
-        {/* Region Filter & Search */}
+        {/* Region Hierarchy Filters & Search */}
         <div className="flex flex-col sm:flex-row gap-2">
-          <Select value={selectedRegion} onValueChange={setSelectedRegion}>
-            <SelectTrigger className="w-full sm:w-[260px] bg-white">
-              <SelectValue placeholder={isAr ? "اختر المنطقة" : "Select Region"} />
+          <Select
+            value={selectedAdminRegion}
+            onValueChange={(val) => {
+              setSelectedAdminRegion(val);
+              setSelectedRegion("all");
+            }}
+          >
+            <SelectTrigger className="w-full sm:w-[210px] bg-white">
+              <SelectValue placeholder={isAr ? "المنطقة الإدارية" : "Admin Region"} />
             </SelectTrigger>
             <SelectContent dir={isAr ? "rtl" : "ltr"}>
               <SelectGroup>
-                <SelectItem value="all">{isAr ? "جميع المناطق" : "All Regions"}</SelectItem>
+                <SelectItem value="all">{isAr ? "كل المناطق الإدارية" : "All Admin Regions"}</SelectItem>
+                {adminRegions.map((reg) => (
+                  <SelectItem key={reg} value={reg}>
+                    {reg}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+
+          <Select value={selectedRegion} onValueChange={setSelectedRegion}>
+            <SelectTrigger className="w-full sm:w-[210px] bg-white">
+              <SelectValue placeholder={isAr ? "المدينة / المحافظة" : "City / Governorate"} />
+            </SelectTrigger>
+            <SelectContent dir={isAr ? "rtl" : "ltr"}>
+              <SelectGroup>
+                <SelectItem value="all">{isAr ? "كل المدن والمحافظات" : "All Cities"}</SelectItem>
                 {regions.map((region) => (
                   <SelectItem key={region} value={region}>
                     {region}

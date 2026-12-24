@@ -1,92 +1,144 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { Button } from "@/components/ui/button";
-import { LogOut, Plus, UserCog, User, Home, AlertTriangle, Database, Shield, Trash2, Loader2, Activity, Bell } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { LogOut, User, Home, Languages } from "lucide-react";
 import { Link } from "react-router-dom";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
-import { motion } from "framer-motion";
-import { supabase } from "@/integrations/supabase/client";
-import DataMigrationButton from "./DataMigrationButton";
 import { useLanguage } from "@/i18n/LanguageContext";
 
 interface DashboardHeaderProps {
   onLogout: () => void;
+  userRole?: string | null;
 }
 
-const DashboardHeader = ({
-  onLogout,
-}: DashboardHeaderProps) => {
-  const { language } = useLanguage();
+const DashboardHeader = ({ onLogout, userRole }: DashboardHeaderProps) => {
+  const { language, setLanguage } = useLanguage();
+  const isAr = language === "ar";
+
+  const getRoleBadgeLabel = () => {
+    if (!userRole) return null;
+    if (userRole === "owner") return isAr ? "مالك النظام" : "Owner";
+    if (userRole === "inspector") return isAr ? "مراقب ميداني" : "Inspector";
+    if (userRole === "admin") return isAr ? "مشرف / مدير" : "Admin";
+    if (userRole === "viewer") return isAr ? "مشاهدة فقط" : "Viewer";
+    return userRole;
+  };
+
+  const roleLabel = getRoleBadgeLabel();
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-purple-100/80 overflow-hidden mb-1 relative">
-      <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-noor-purple via-purple-500 to-noor-orange" />
-      <div className="p-5 md:p-6 flex flex-col md:flex-row justify-between items-center gap-4 bg-gradient-to-br from-purple-50/50 via-white to-orange-50/50">
-        <div className="flex items-center">
-          <div className="relative mr-5">
-            <div className="absolute inset-0 bg-gradient-to-r from-noor-purple to-noor-orange rounded-full blur-xl opacity-30 animate-pulse"></div>
+    <header
+      className="sticky top-0 z-30 bg-white/95 backdrop-blur-md shadow-xs border-b border-purple-100/90 mb-3 sm:mb-4"
+      dir={isAr ? "rtl" : "ltr"}
+    >
+      <div className="h-1 bg-gradient-to-r from-noor-purple via-purple-500 to-noor-orange" />
+      <div className="px-3 py-2.5 sm:px-6 sm:py-3.5 flex items-center justify-between gap-2 bg-gradient-to-l from-purple-50/40 via-white to-orange-50/40">
+        {/* Brand & Status */}
+        <div className="flex items-center gap-2 sm:gap-3.5 min-w-0 flex-1">
+          <div className="relative shrink-0">
+            <div className="absolute inset-0 bg-gradient-to-r from-noor-purple to-noor-orange rounded-full blur-md opacity-25" />
             <img
               src="https://noor.com.sa/wp-content/themes/noor/images/apple-touch-icon-72x72.png"
               alt="Noor Logo"
-              className="h-14 w-14 md:h-16 md:w-16 relative z-10 animate-spin-slow drop-shadow-xl"
-              style={{ animationDuration: "20s" }}
+              className="h-9 w-9 sm:h-12 sm:w-12 relative z-10 animate-spin-slow drop-shadow-md rounded-xl"
+              style={{ animationDuration: "24s" }}
             />
           </div>
-          <div>
-            <h1 className="text-2xl md:text-3xl font-black bg-gradient-to-r from-noor-purple to-noor-orange bg-clip-text text-transparent tracking-tight">
-              {language === 'ar' ? 'لوحة تحكم نور خوي' : 'Noor Khoy Dashboard'}
-            </h1>
-            <p className="text-sm md:text-base text-gray-500 font-bold flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse"></span>
-              {language === 'ar' ? 'النظام يعمل بكفاءة' : 'System Operational'}
-            </p>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <h1 className="text-[13px] sm:text-xl md:text-2xl font-black bg-gradient-to-r from-noor-purple to-noor-orange bg-clip-text text-transparent tracking-tight truncate">
+                {isAr ? "لوحة تحكم نور خوي" : "Noor Khoy Dashboard"}
+              </h1>
+              {roleLabel && (
+                <Badge
+                  variant="outline"
+                  className="hidden sm:inline-flex text-[10px] font-bold px-2 py-0.5 bg-purple-50 text-noor-purple border-purple-200 shrink-0"
+                >
+                  {roleLabel}
+                </Badge>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 mt-0.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+              <span className="text-[10px] sm:text-xs text-slate-500 font-semibold truncate">
+                {isAr ? "النظام يعمل بكفاءة" : "System Operational"}
+              </span>
+              {roleLabel && (
+                <span className="sm:hidden text-[10px] font-bold px-1.5 py-0 rounded bg-purple-50 text-noor-purple border border-purple-200/70 whitespace-nowrap shrink-0">
+                  {roleLabel}
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <LanguageSwitcher
+        {/* Compact Action Controls */}
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          {/* Compact Language Toggle on Mobile */}
+          <Button
+            type="button"
             variant="ghost"
             size="sm"
-            className="text-gray-600 hover:text-noor-purple hover:bg-purple-50 h-10 shadow-sm"
-          />
+            onClick={() => setLanguage(isAr ? "en" : "ar")}
+            title={isAr ? "Switch to English" : "التبديل للعربية"}
+            className="sm:hidden text-slate-600 hover:text-noor-purple hover:bg-purple-50 h-8 w-8 p-0 font-bold rounded-lg border border-slate-200/80 bg-white shadow-2xs"
+          >
+            <Languages size={15} className="text-noor-purple" />
+          </Button>
 
-          <div className="h-8 w-px bg-gray-200 mx-1 hidden md:block"></div>
+          {/* Full Language Switcher on Desktop */}
+          <div className="hidden sm:block">
+            <LanguageSwitcher
+              variant="ghost"
+              size="sm"
+              className="text-slate-600 hover:text-noor-purple hover:bg-purple-50 h-10 px-3 rounded-xl border border-slate-200/80 bg-white shadow-2xs"
+            />
+          </div>
 
-          <Link to="/admin/dashboard">
+          <div className="h-6 w-px bg-slate-200 mx-0.5 hidden md:block" />
+
+          <Link to="/admin/dashboard" title={isAr ? "الرئيسية" : "Home"}>
             <Button
               variant="ghost"
               size="sm"
-              className="text-gray-600 hover:text-noor-purple hover:bg-purple-50 gap-2 h-10 font-bold rounded-full transition-all px-4"
+              className="text-slate-600 hover:text-noor-purple hover:bg-purple-50 gap-1.5 h-8 w-8 sm:w-auto sm:h-10 p-0 sm:px-3 font-bold rounded-lg sm:rounded-xl border border-slate-200/80 bg-white shadow-2xs"
             >
-              <Home size={18} className="text-noor-purple" />
-              <span className="hidden md:inline">{language === 'ar' ? 'الرئيسية' : 'Home'}</span>
+              <Home size={15} className="text-noor-purple shrink-0" />
+              <span className="hidden md:inline text-xs">
+                {isAr ? "الرئيسية" : "Home"}
+              </span>
             </Button>
           </Link>
 
-          <Link to="/admin/profile">
+          <Link to="/admin/profile" title={isAr ? "الملف الشخصي" : "Profile"}>
             <Button
               variant="ghost"
               size="sm"
-              className="text-gray-600 hover:text-noor-purple hover:bg-purple-50 gap-2 h-10 font-bold rounded-full transition-all px-4"
+              className="text-slate-600 hover:text-noor-purple hover:bg-purple-50 gap-1.5 h-8 w-8 sm:w-auto sm:h-10 p-0 sm:px-3 font-bold rounded-lg sm:rounded-xl border border-slate-200/80 bg-white shadow-2xs"
             >
-              <User size={18} className="text-noor-purple" />
-              <span className="hidden md:inline">{language === 'ar' ? 'الملف الشخصي' : 'Profile'}</span>
+              <User size={15} className="text-noor-purple shrink-0" />
+              <span className="hidden md:inline text-xs">
+                {isAr ? "الملف الشخصي" : "Profile"}
+              </span>
             </Button>
           </Link>
 
           <Button
             variant="ghost"
             size="sm"
-            className="text-red-600 hover:text-red-700 hover:bg-red-50 gap-2 h-10 font-bold rounded-full transition-all px-4"
+            title={isAr ? "خروج" : "Logout"}
+            className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 gap-1.5 h-8 w-8 sm:w-auto sm:h-10 p-0 sm:px-3 font-bold rounded-lg sm:rounded-xl border border-rose-200/70 bg-rose-50/40 shadow-2xs"
             onClick={onLogout}
           >
-            <LogOut size={18} />
-            <span className="hidden md:inline">{language === 'ar' ? 'خروج' : 'Logout'}</span>
+            <LogOut size={15} className="shrink-0" />
+            <span className="hidden md:inline text-xs">
+              {isAr ? "خروج" : "Logout"}
+            </span>
           </Button>
         </div>
       </div>
-    </div>
+    </header>
   );
 };
-
 
 export default DashboardHeader;

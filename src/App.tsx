@@ -3,18 +3,14 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
-import { useEffect, useState, Suspense, lazy, useMemo } from "react";
-import WhatsAppButton from "./components/WhatsAppButton";
-import { soundService } from "@/services/SoundService";
-import PermissionsDialog from "@/components/permissions/PermissionsDialog";
+import { useEffect, useState, Suspense, lazy } from "react";
 import { EmergencyLoading } from "@/components/ui/emergency-loading";
-import { LanguageProvider } from "@/i18n/LanguageContext";
-import { UserLocationProvider } from "@/hooks/useUserLocation";
-import SecureAccessGuide from "@/components/SecureAccessGuide";
-import FloatingMenuButton from "@/components/FloatingMenuButton";
-import FloatingQuickTipsButton from "@/components/FloatingQuickTipsButton";
 import "./styles/rtl.css"; // استيراد أنماط RTL
-import logger from "@/utils/logger";
+
+const WhatsAppButton = lazy(() => import("./components/WhatsAppButton"));
+const PermissionsDialog = lazy(() => import("@/components/permissions/PermissionsDialog"));
+const FloatingMenuButton = lazy(() => import("@/components/FloatingMenuButton"));
+const FloatingQuickTipsButton = lazy(() => import("@/components/FloatingQuickTipsButton"));
 
 
 
@@ -95,11 +91,11 @@ const AppFloatingButtons = () => {
   if (isHidden) return null;
 
   return (
-    <>
+    <Suspense fallback={null}>
       <WhatsAppButton />
       <FloatingQuickTipsButton />
       <FloatingMenuButton />
-    </>
+    </Suspense>
   );
 };
 
@@ -253,12 +249,14 @@ const App = () => {
           <AppFloatingButtons />
 
           {showPermissionDialog && (
-            <PermissionsDialog
-              onPermissionsGranted={() => {
-                console.log('تم منح الأذونات المطلوبة');
-                setShowPermissionDialog(false);
-              }}
-            />
+            <Suspense fallback={null}>
+              <PermissionsDialog
+                onPermissionsGranted={() => {
+                  console.log('تم منح الأذونات المطلوبة');
+                  setShowPermissionDialog(false);
+                }}
+              />
+            </Suspense>
           )}
         </BrowserRouter>
       </TooltipProvider>

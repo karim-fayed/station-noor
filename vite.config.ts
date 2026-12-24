@@ -32,6 +32,7 @@ export default defineConfig({
     'global': 'globalThis',
   },
   build: {
+    target: ['es2020', 'safari14', 'edge88', 'chrome88'],
     outDir: 'dist_release',
     emptyOutDir: false,
     chunkSizeWarningLimit: 1200,
@@ -74,6 +75,14 @@ export default defineConfig({
             // 8. مكتبات UI الأساسية (Radix)
             if (id.includes('@radix-ui')) {
               return 'vendor-ui';
+            }
+            // 9. Firebase (يُحمّل فقط عند طلب الإشعارات)
+            if (id.includes('firebase')) {
+              return 'vendor-firebase';
+            }
+            // 10. TanStack Query & Date/Validation utils
+            if (id.includes('@tanstack') || id.includes('date-fns') || id.includes('zod') || id.includes('dompurify')) {
+              return 'vendor-utils';
             }
           }
         }

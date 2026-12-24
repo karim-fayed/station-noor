@@ -46,6 +46,18 @@ import { useLanguage } from "@/i18n/LanguageContext";
 import { useDebounce } from "@/hooks/useDebounce";
 import { calculateDistance, formatDistance } from "@/utils/distanceUtils";
 import { normalizeArabicText, normalizeText, textContains } from "@/utils/textUtils";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  SAUDI_ADMINISTRATIVE_REGIONS,
+  getDistrictsForCity,
+  inferAdminRegion,
+} from "@/constants/saudiHierarchy";
 
 interface DuplicateClusterInfo {
   groupId: number;
@@ -109,7 +121,8 @@ const RegionsTable: React.FC<RegionsTableProps> = ({
     regionB: SaudiCity;
   } | null>(null);
 
-  // البحث
+  // البحث وفلتر المنطقة الإدارية
+  const [adminRegionFilter, setAdminRegionFilter] = useState<string>("all");
   const [searchInput, setSearchInput] = useState<string>("");
   const debouncedSearchTerm = useDebounce(searchInput, 250);
 
@@ -328,7 +341,15 @@ const RegionsTable: React.FC<RegionsTableProps> = ({
 
   // فلترة وبحث المناطق المعروضة
   const displayedRegions = useMemo(() => {
-    const baseList = filterType === "duplicates" ? groupedDuplicateList : regions;
+    let baseList = filterType === "duplicates" ? groupedDuplicateList : regions;
+
+    if (adminRegionFilter !== "all") {
+      baseList = baseList.filter((r) => {
+        const adminReg =
+          r.administrative_region || inferAdminRegion(r.nameAr, r.latitude, r.longitude);
+        return adminReg === adminRegionFilter;
+      });
+    }
 
     if (!debouncedSearchTerm.trim()) {
       return baseList;
@@ -336,14 +357,17 @@ const RegionsTable: React.FC<RegionsTableProps> = ({
 
     const term = debouncedSearchTerm.trim();
     return baseList.filter((r) => {
+      const adminReg =
+        r.administrative_region || inferAdminRegion(r.nameAr, r.latitude, r.longitude) || "";
       return (
         textContains(r.nameAr, term) ||
+        textContains(adminReg, term) ||
         (r.nameEn && textContains(r.nameEn, term)) ||
         textContains(String(r.latitude), term) ||
         textContains(String(r.longitude), term)
       );
     });
-  }, [filterType, groupedDuplicateList, regions, debouncedSearchTerm]);
+  }, [filterType, groupedDuplicateList, regions, adminRegionFilter, debouncedSearchTerm]);
 
   // فتح نافذة المقارنة التفصيلية
   const handleOpenComparison = (regionA: SaudiCity, twinKey: string) => {
@@ -452,8 +476,24 @@ const RegionsTable: React.FC<RegionsTableProps> = ({
           />
         </div>
 
-        {/* أزرار الفلترة: جميع المناطق vs المكررة فقط */}
-        <div className="flex items-center gap-2">
+        {/* أزرار الفلترة: المنطقة الإدارية + جميع المناطق vs المكررة فقط */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={adminRegionFilter} onValueChange={setAdminRegionFilter}>
+            <SelectTrigger className="w-[185px] h-8 text-xs bg-white border-purple-200 font-medium">
+              <SelectValue placeholder="المنطقة الإدارية" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all" className="text-xs font-semibold">
+                كل المناطق الإدارية (13)
+              </SelectItem>
+              {SAUDI_ADMINISTRATIVE_REGIONS.map((reg) => (
+                <SelectItem key={reg.id} value={reg.nameAr} className="text-xs">
+                  {reg.nameAr}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
           <div className="inline-flex rounded-md border border-slate-200 p-0.5 bg-slate-100 text-xs">
             <button
               type="button"
@@ -543,6 +583,7 @@ const RegionsTable: React.FC<RegionsTableProps> = ({
           <TableHeader>
             <TableRow className="bg-slate-50 hover:bg-slate-50">
               <TableHead className="text-right font-bold text-slate-700">{t("dashboard", "regionNameAr")}</TableHead>
+              <TableHead className="text-right font-bold text-slate-700">المنطقة الإدارية والأحياء التابعة</TableHead>
               <TableHead className="text-right font-bold text-slate-700">{t("dashboard", "regionNameEn")}</TableHead>
               <TableHead className="text-right font-bold text-slate-700">{t("dashboard", "latitude")}</TableHead>
               <TableHead className="text-right font-bold text-slate-700">{t("dashboard", "longitude")}</TableHead>
@@ -552,7 +593,7 @@ const RegionsTable: React.FC<RegionsTableProps> = ({
           <TableBody>
             {displayedRegions.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center py-12">
+                <TableCell colSpan={6} className="text-center py-12">
                   <div className="flex flex-col items-center justify-center text-slate-500">
                     <CheckCircle2 className="h-10 w-10 text-emerald-500 mb-2" />
                     <p className="font-semibold text-slate-700">
@@ -609,7 +650,7 @@ const RegionsTable: React.FC<RegionsTableProps> = ({
                     {/* رأس مجموعة التكرار عند فلترة المكررات */}
                     {isGroupLeader && groupInfo && (
                       <tr className="bg-slate-100/90 border-t-2 border-slate-300 text-xs">
-                        <td colSpan={5} className="py-2.5 px-4">
+                        <td colSpan={6} className="py-2.5 px-4">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                               <span
@@ -703,6 +744,46 @@ const RegionsTable: React.FC<RegionsTableProps> = ({
                             </span>
                           )}
                         </div>
+                      </TableCell>
+
+                      <TableCell className="align-top">
+                        {(() => {
+                          const adminReg =
+                            region.administrative_region ||
+                            inferAdminRegion(region.nameAr, region.latitude, region.longitude);
+                          const districts = getDistrictsForCity(region.nameAr);
+                          return (
+                            <div className="space-y-1">
+                              {adminReg ? (
+                                <Badge
+                                  variant="outline"
+                                  className="text-[11px] bg-purple-50 text-noor-purple border-purple-200 font-semibold"
+                                >
+                                  {adminReg}
+                                </Badge>
+                              ) : (
+                                <span className="text-xs text-slate-400">غير مصنف</span>
+                              )}
+                              {districts.length > 0 && (
+                                <div className="flex flex-wrap gap-1">
+                                  {districts.slice(0, 3).map((d) => (
+                                    <span
+                                      key={d}
+                                      className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600"
+                                    >
+                                      {d}
+                                    </span>
+                                  ))}
+                                  {districts.length > 3 && (
+                                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-medium">
+                                      +{districts.length - 3}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </TableCell>
 
                       <TableCell className="text-slate-600">{region.nameEn || "-"}</TableCell>

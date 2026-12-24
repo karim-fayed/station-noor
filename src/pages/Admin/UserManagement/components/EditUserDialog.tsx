@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Eye, ShieldCheck, User as UserIcon } from "lucide-react";
+import { ClipboardCheck, Eye, ShieldCheck, User as UserIcon } from "lucide-react";
 import { User, UserUpdate } from "../types";
 import ApprovalCodeDialog from "@/components/admin/ApprovalCodeDialog";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -168,7 +168,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
           {/* Visual Role Selector */}
           <div className="space-y-2">
             <Label className="font-bold text-sm">{t('common', 'role')}</Label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
               {[
                 {
                   id: 'admin',
@@ -177,6 +177,14 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                   titleEn: 'Admin',
                   descAr: 'صلاحيات مخصصة (عرض وتعديل)',
                   descEn: 'Custom read & write permissions',
+                },
+                {
+                  id: 'inspector',
+                  icon: ClipboardCheck,
+                  titleAr: 'مراقب ميداني',
+                  titleEn: 'Field Inspector',
+                  descAr: 'زيارات رقابية للمحطات المسندة فقط',
+                  descEn: 'Field monitoring for assigned stations',
                 },
                 {
                   id: 'viewer',
@@ -205,6 +213,8 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                       setRole(r.id);
                       if (r.id === 'viewer') {
                         setPermissions((prev) => sanitizePermissionsForRole('viewer', prev));
+                      } else if (r.id === 'inspector') {
+                        setPermissions(['view_field_monitoring', 'conduct_inspection']);
                       }
                     }}
                     className={`text-start p-3 rounded-xl border-2 transition-all flex items-start gap-2.5 ${
@@ -275,7 +285,29 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                       : 'Allowed View-Only Pages'
                     : t('dashboard', 'detailedAdminPermissions')}
                 </Label>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {role === 'admin' && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 text-[11px] px-2.5 font-bold border-orange-300 text-noor-orange bg-orange-50 hover:bg-orange-100"
+                      onClick={() =>
+                        setPermissions((prev) =>
+                          Array.from(
+                            new Set([
+                              ...prev,
+                              'view_field_monitoring',
+                              'conduct_inspection',
+                              'approve_inspection',
+                            ])
+                          )
+                        )
+                      }
+                    >
+                      {language === 'ar' ? 'تعيين كمشرف على المراقبين' : 'Set Monitoring Supervisor'}
+                    </Button>
+                  )}
                   <Button
                     type="button"
                     variant="outline"

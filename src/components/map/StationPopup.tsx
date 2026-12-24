@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { GasStation } from '@/types/station';
 import { X, MapPin, Navigation, MessageSquarePlus, RotateCcw } from 'lucide-react';
 import { calculateDistance, formatDistance } from '@/utils/distanceUtils';
+import { inferAdminRegion } from '@/constants/saudiHierarchy';
 import { analyticsService } from '@/services/analyticsTrackingService';
 import { navigationGeofenceService } from '@/services/navigationGeofenceService';
 import StationArrivalModal from '@/components/navigation/StationArrivalModal';
@@ -128,7 +129,12 @@ const StationPopup: React.FC<StationPopupProps> = ({
             <div className="grid grid-cols-2 gap-1 sm:gap-2 mb-2 sm:mb-3 text-[11px] sm:text-sm">
             {isRTL ? (
               <>
-                <div className="text-gray-700 text-left truncate">{station.region}</div>
+                <div className="text-gray-700 text-left truncate">
+                  {(() => {
+                    const adminReg = station.administrative_region || inferAdminRegion(station.region, station.latitude, station.longitude);
+                    return adminReg && adminReg !== station.region ? `${adminReg} • ${station.region}` : station.region;
+                  })()}
+                </div>
                 <div className="font-bold text-noor-purple text-right">{texts.region}</div>
 
                 <div className="text-gray-700 text-left truncate">{station.sub_region || '-'}</div>
@@ -150,7 +156,12 @@ const StationPopup: React.FC<StationPopupProps> = ({
             ) : (
               <>
                 <div className="font-bold text-noor-purple">{texts.region}</div>
-                <div className="text-gray-700 truncate">{station.region}</div>
+                <div className="text-gray-700 truncate">
+                  {(() => {
+                    const adminReg = station.administrative_region || inferAdminRegion(station.region, station.latitude, station.longitude);
+                    return adminReg && adminReg !== station.region ? `${adminReg} • ${station.region}` : station.region;
+                  })()}
+                </div>
 
                 <div className="font-bold text-noor-purple">{texts.subRegion}</div>
                 <div className="text-gray-700 truncate">{station.sub_region || '-'}</div>

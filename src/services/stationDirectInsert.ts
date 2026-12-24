@@ -1,4 +1,5 @@
 import { supabase, adminSupabase } from "@/integrations/supabase/client";
+import { inferAdminRegion } from "@/constants/saudiHierarchy";
 
 // دالة خاصة لإضافة محطة تتجاوز مشكلة RLS
 export const insertStationDirect = async (stationData: Record<string, any>) => {
@@ -16,12 +17,18 @@ export const insertStationDirect = async (stationData: Record<string, any>) => {
     }
 
     // Create data object with only existing columns in the database
+    const latNum = parseFloat(stationData.latitude);
+    const lngNum = parseFloat(stationData.longitude);
     const correctData = {
       name: String(stationData.name).trim(),
+      administrative_region:
+        String(stationData.administrative_region || '').trim() ||
+        inferAdminRegion(stationData.region, latNum, lngNum) ||
+        undefined,
       region: String(stationData.region || '').trim(),
       sub_region: String(stationData.sub_region || '').trim(),
-      latitude: parseFloat(stationData.latitude),
-      longitude: parseFloat(stationData.longitude),
+      latitude: latNum,
+      longitude: lngNum,
       fuel_types: String(stationData.fuel_types || '').trim(),
       additional_info: String(stationData.additional_info || '').trim(),
       heading: stationData.heading !== undefined ? Number(stationData.heading) : 0,

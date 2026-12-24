@@ -4,11 +4,13 @@ import { GasStation } from "@/types/station";
 import { getAngleDifference, isOppositeHeading, getHeadingCardinal } from "@/utils/headingUtils";
 
 import { parseStationAdditionalInfo } from "@/constants/stationConstants";
+import { inferAdminRegion } from "@/constants/saudiHierarchy";
 
-const STATIONS_CACHE_KEY = 'noor_stations_cache_v3';
-const ADMIN_STATIONS_CACHE_KEY = 'noor_admin_stations_cache_v1';
+const STATIONS_CACHE_KEY = 'noor_stations_cache_v4';
+const ADMIN_STATIONS_CACHE_KEY = 'noor_admin_stations_cache_v2';
 const STATIONS_CACHE_TTL = 15 * 60 * 1000; // 15 دقيقة كاش محلي فائق السرعة
-const PUBLIC_STATION_COLUMNS = "id, name, region, sub_region, latitude, longitude, heading, fuel_types, created_at, updated_at";
+const PUBLIC_STATION_COLUMNS = "id, name, administrative_region, region, sub_region, latitude, longitude, heading, fuel_types, created_at, updated_at";
+const PUBLIC_STATION_COLUMNS_LEGACY = "id, name, region, sub_region, latitude, longitude, heading, fuel_types, created_at, updated_at";
 
 /**
  * جلب المحطات المخزنة محلياً فوراً بدون انتظار الشبكة (0ms)
@@ -105,9 +107,20 @@ export const fetchStations = async (options?: { forceRefresh?: boolean; includeA
       try {
         allStations = await fetchChunks("public_stations_view", PUBLIC_STATION_COLUMNS, false);
       } catch {
-        allStations = await fetchChunks("stations", PUBLIC_STATION_COLUMNS, true);
+        try {
+          allStations = await fetchChunks("public_stations_view", PUBLIC_STATION_COLUMNS_LEGACY, false);
+        } catch {
+          allStations = await fetchChunks("stations", PUBLIC_STATION_COLUMNS_LEGACY, true);
+        }
       }
     }
+
+    // إثراء المنطقة الإدارية تلقائياً في حال عدم توفرها في السجل
+    allStations = allStations.map((s) => ({
+      ...s,
+      administrative_region:
+        s.administrative_region || inferAdminRegion(s.region, Number(s.latitude), Number(s.longitude)),
+    }));
 
     // حفظ البيانات في الكاش المحلي للاسترجاع الفوري
     if (typeof window !== 'undefined' && allStations.length > 0) {
@@ -346,6 +359,9 @@ export const updateStation = async (stationId: string, stationData: any): Promis
       // Ensure data types are correct for the RPC
       const rpcData = {
         name: stationData.name,
+        administrative_region:
+          stationData.administrative_region ||
+          inferAdminRegion(stationData.region, stationData.latitude, stationData.longitude),
         region: stationData.region,
         sub_region: stationData.sub_region,
         latitude: stationData.latitude !== undefined ? Number(stationData.latitude) : undefined,

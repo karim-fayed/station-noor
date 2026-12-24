@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { MapPin, Globe, Database, TrendingUp, AlertTriangle } from "lucide-react";
 import { SaudiCity } from "@/types/station";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { SAUDI_ADMINISTRATIVE_REGIONS, inferAdminRegion } from "@/constants/saudiHierarchy";
 
 interface RegionsStatsProps {
   regions: SaudiCity[];
@@ -22,6 +23,11 @@ const RegionsStats: React.FC<RegionsStatsProps> = ({
   const totalRegions = regions.length;
   const arabicRegions = regions.filter(region => /[\u0600-\u06FF]/.test(region.nameAr)).length;
   const englishRegions = regions.filter(region => region.nameEn && region.nameEn.trim().length > 0).length;
+  const coveredAdminRegions = new Set(
+    regions
+      .map((r) => r.administrative_region || inferAdminRegion(r.nameAr, r.latitude, r.longitude))
+      .filter(Boolean)
+  ).size;
 
   // حساب متوسط الإحداثيات (مركز المملكة التقريبي)
   const avgLat = regions.length > 0 ?
@@ -66,11 +72,11 @@ const RegionsStats: React.FC<RegionsStatsProps> = ({
     },
     {
       title: t('dashboard', 'coverageRate'),
-      value: totalRegions > 0 ? Math.round((englishRegions / totalRegions) * 100) : 0,
+      value: coveredAdminRegions,
       icon: TrendingUp,
       color: "bg-orange-500",
-      description: t('dashboard', 'coverageRateDesc'),
-      suffix: "%",
+      description: `المناطق الإدارية المغطاة من أصل ${SAUDI_ADMINISTRATIVE_REGIONS.length} منطقة`,
+      suffix: ` / ${SAUDI_ADMINISTRATIVE_REGIONS.length}`,
       isClickable: false,
     }
   ];

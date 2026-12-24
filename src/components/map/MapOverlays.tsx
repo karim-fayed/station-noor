@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { GasStation, SaudiCity } from "@/types/station";
 import { AnimatePresence, motion } from "framer-motion";
 import { Globe, MapPin, Navigation, Search, X } from "lucide-react";
@@ -44,6 +44,16 @@ const MapOverlays: React.FC<MapOverlaysProps> = ({
   const [isDismissed, setIsDismissed] = useState(false);
   const [citySearch, setCitySearch] = useState("");
   const [showCityList, setShowCityList] = useState(false);
+  const [welcomeSeen, setWelcomeSeen] = useState<boolean>(() =>
+    typeof window !== "undefined" ? Boolean(localStorage.getItem("noor-welcome-seen")) : true
+  );
+
+  useEffect(() => {
+    if (welcomeSeen) return;
+    const handleWelcomeDismissed = () => setWelcomeSeen(true);
+    window.addEventListener("noor-welcome-dismissed", handleWelcomeDismissed);
+    return () => window.removeEventListener("noor-welcome-dismissed", handleWelcomeDismissed);
+  }, [welcomeSeen]);
 
   const matchingCities = useMemo(() => {
     const q = citySearch.trim().toLowerCase();
@@ -58,6 +68,7 @@ const MapOverlays: React.FC<MapOverlaysProps> = ({
   }, [cities, citySearch]);
 
   const shouldShowPrompt =
+    welcomeSeen &&
     !isDismissed &&
     !selectedCity &&
     !hasSearchTerm &&
@@ -78,7 +89,7 @@ const MapOverlays: React.FC<MapOverlaysProps> = ({
       {/* Smart Quick-Start Glassmorphism Card */}
       <AnimatePresence>
         {shouldShowPrompt && (
-          <div className="absolute inset-0 z-[100] flex items-center justify-center p-4 pointer-events-none">
+          <div className="absolute inset-0 z-30 flex items-center justify-center p-4 pointer-events-none">
             <motion.div
               initial={{ opacity: 0, scale: 0.94, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}

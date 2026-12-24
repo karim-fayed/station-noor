@@ -13,6 +13,7 @@ export interface GasStation {
   imageUrl?: string;
   isOpen?: boolean;
   distance?: string;
+  administrative_region?: string | null;
   region?: string;
   sub_region?: string;
   fuel_types?: string;
@@ -32,6 +33,7 @@ export interface SaudiCity {
   id?: number | string;
   nameAr: string;
   nameEn: string;
+  administrative_region?: string | null;
   latitude: number;
   longitude: number;
   zoom?: number;
